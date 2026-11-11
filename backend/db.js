@@ -60,7 +60,7 @@ const DEFAULT_COUPONS = [
   { code: 'CRICKET20', discount: 20, type: 'percent', minOrder: 9999, maxDiscount: 2500, label: '20% off on complete team tournament orders' },
 ]
 
-const DEFAULT_FABRIC_OPTIONS = [
+export const DEFAULT_FABRIC_OPTIONS = [
   { id: 'dotknit', name: 'Dotknit Breathable', baseRate: 420, gsm: '160 GSM', tag: 'Most Popular for Matches' },
   { id: 'superpoly', name: 'Superpoly Durable', baseRate: 350, gsm: '180 GSM', tag: 'Value & Tough Durability' },
   { id: 'pmc', name: 'PMC Poly Mesh', baseRate: 400, gsm: '150 GSM', tag: 'Ultra-Light Training' },
@@ -68,7 +68,7 @@ const DEFAULT_FABRIC_OPTIONS = [
   { id: 'jacquard', name: 'Jacquard Pro Weave', baseRate: 550, gsm: '210 GSM', tag: 'Elite Sublimation Finish' },
 ]
 
-const DEFAULT_KIT_PACKAGES = [
+export const DEFAULT_KIT_PACKAGES = [
   {
     id: 'jersey',
     name: 'Match Jersey Only',
@@ -337,6 +337,7 @@ async function syncFromMySQL() {
     const [oRows] = await pool.query('SELECT data FROM rs_orders ORDER BY created_at DESC')
     if (oRows.length > 0) {
       memoryStore.orders = oRows.map((r) => JSON.parse(r.data))
+      writeJsonFile(getFilePath('orders'), memoryStore.orders)
     } else {
       for (const o of DEFAULT_ORDERS) {
         await pool.query(
@@ -350,6 +351,7 @@ async function syncFromMySQL() {
     const [eRows] = await pool.query('SELECT data FROM rs_enquiries ORDER BY created_at DESC')
     if (eRows.length > 0) {
       memoryStore.enquiries = eRows.map((r) => JSON.parse(r.data))
+      writeJsonFile(getFilePath('enquiries'), memoryStore.enquiries)
     } else {
       for (const e of DEFAULT_ENQUIRIES) {
         await pool.query(
@@ -387,6 +389,7 @@ async function syncFromMySQL() {
     const [uRows] = await pool.query('SELECT data FROM rs_users')
     if (uRows.length > 0) {
       memoryStore.users = uRows.map((r) => JSON.parse(r.data))
+      writeJsonFile(getFilePath('users'), memoryStore.users)
     }
 
     // 7. Rate list
@@ -603,8 +606,10 @@ export const db = {
   },
 
   getOrders() {
-    const list = readJsonFile(getFilePath('orders'), null)
-    if (list) memoryStore.orders = list
+    if (!isConnected || !memoryStore.orders) {
+      const list = readJsonFile(getFilePath('orders'), null)
+      if (list) memoryStore.orders = list
+    }
     return memoryStore.orders || DEFAULT_ORDERS
   },
   saveOrders(data) {
@@ -613,10 +618,25 @@ export const db = {
     persistOrdersToMySQL(data)
     return true
   },
+  upsertOrder(order) {
+    const orders = [...db.getOrders()]
+    const idx = orders.findIndex((o) => o.id === order.id)
+    if (idx >= 0) {
+      orders[idx] = order
+    } else {
+      orders.unshift(order)
+    }
+    memoryStore.orders = orders
+    writeJsonFile(getFilePath('orders'), orders)
+    persistSingleOrder(order)
+    return order
+  },
 
   getEnquiries() {
-    const list = readJsonFile(getFilePath('enquiries'), null)
-    if (list) memoryStore.enquiries = list
+    if (!isConnected || !memoryStore.enquiries) {
+      const list = readJsonFile(getFilePath('enquiries'), null)
+      if (list) memoryStore.enquiries = list
+    }
     return memoryStore.enquiries || DEFAULT_ENQUIRIES
   },
   saveEnquiries(data) {
@@ -651,8 +671,10 @@ export const db = {
   },
 
   getUsers() {
-    const list = readJsonFile(getFilePath('users'), null)
-    if (list) memoryStore.users = list
+    if (!isConnected || !memoryStore.users) {
+      const list = readJsonFile(getFilePath('users'), null)
+      if (list) memoryStore.users = list
+    }
     return memoryStore.users || []
   },
   saveUsers(data) {

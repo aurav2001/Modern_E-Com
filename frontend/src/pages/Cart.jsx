@@ -2,17 +2,15 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/StoreContext'
 import { formatPrice } from '../lib/utils'
-import { getCoupons, getSettings } from '../lib/db'
-
-const COUPONS = getCoupons()
-const FREE_SHIP_ABOVE = getSettings().freeShipAbove
 import { Crumbs, Qty, Rail } from '../components/Shared'
 import { Bag, Lock, Heart } from '../components/Icons'
 import { bestSellers, PRODUCTS } from '../lib/catalog'
 
-export function OrderSummary({ cta, onCta, ctaLabel, extra = 0, extraLabel }) {
-  const { totals, coupon, applyCoupon, removeCoupon } = useStore()
+export function OrderSummary({ cta, onCta, ctaLabel, ctaDisabled = false, extra = 0, extraLabel }) {
+  const { totals, coupon, applyCoupon, removeCoupon, coupons, settings } = useStore()
   const [code, setCode] = useState('')
+  const activeCoupons = coupons || {}
+  const freeAbove = Number(settings?.freeShipAbove ?? 999)
   const grand = totals.total + extra
   return (
     <aside className="summary">
@@ -23,10 +21,10 @@ export function OrderSummary({ cta, onCta, ctaLabel, extra = 0, extraLabel }) {
       <div className="summary-row"><span>Shipping</span><span className={totals.shipping === 0 ? 'green' : ''}>{totals.shipping === 0 ? 'Free' : formatPrice(totals.shipping)}</span></div>
       {extra > 0 && <div className="summary-row"><span>{extraLabel}</span><span>{formatPrice(extra)}</span></div>}
       <div className="summary-row total"><span>Total</span><span>{formatPrice(grand)}</span></div>
-      {totals.shipping > 0 && <p className="small muted" style={{ marginTop: 6 }}>Add {formatPrice(FREE_SHIP_ABOVE - totals.subtotal + totals.discount)} more for free shipping.</p>}
+      {totals.shipping > 0 && <p className="small muted" style={{ marginTop: 6 }}>Add {formatPrice(freeAbove - totals.subtotal + totals.discount)} more for free shipping.</p>}
 
       {coupon && !totals.couponError ? (
-        <div className="coupon-applied"><span>✓ {coupon} applied — {COUPONS[coupon].label}</span><button onClick={removeCoupon}>Remove</button></div>
+        <div className="coupon-applied"><span>✓ {coupon} applied{activeCoupons[coupon]?.label ? ` — ${activeCoupons[coupon].label}` : ''}</span><button onClick={removeCoupon}>Remove</button></div>
       ) : (
         <>
           {coupon && totals.couponError && <div className="alert alert--error" style={{ margin: '12px 0 0' }}>{totals.couponError}</div>}
@@ -34,11 +32,11 @@ export function OrderSummary({ cta, onCta, ctaLabel, extra = 0, extraLabel }) {
             <input className="input" placeholder="Coupon code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="Coupon code" />
             <button className="btn btn--outline btn--sm">Apply</button>
           </form>
-          <div className="coupon-hint">Try: {Object.keys(COUPONS).map((c) => <code key={c} onClick={() => setCode(c)}>{c}</code>)}</div>
+          <div className="coupon-hint">Try: {Object.keys(activeCoupons).map((c) => <code key={c} onClick={() => setCode(c)}>{c}</code>)}</div>
         </>
       )}
 
-      {cta && <button id="btn-order-cta" className="btn btn--primary btn--lg btn--block" onClick={onCta}>{ctaLabel || `Checkout · ${formatPrice(grand)}`}</button>}
+      {cta && <button id="btn-order-cta" className="btn btn--primary btn--lg btn--block" onClick={onCta} disabled={ctaDisabled}>{ctaLabel || `Checkout · ${formatPrice(grand)}`}</button>}
       <div className="summary__secure"><Lock /> Secure 256-bit encrypted checkout</div>
     </aside>
   )

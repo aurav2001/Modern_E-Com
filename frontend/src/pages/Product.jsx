@@ -45,9 +45,10 @@ export default function Product() {
 
   const gallery = useMemo(() => {
     if (!p) return []
-    const c = p.colors.find((x) => x.name === color)
-    const imgs = c?.images?.length ? c.images : []
-    return [...new Set([...imgs, ...p.gallery])].slice(0, 8)
+    const c = p.colors?.find((x) => x.name === color)
+    const colorImgs = c ? (Array.isArray(c.images) && c.images.length ? c.images : (c.image ? [c.image] : [])) : []
+    const baseGallery = Array.isArray(p.gallery) && p.gallery.length ? p.gallery : (p.image ? [p.image] : [])
+    return [...new Set([...colorImgs, ...baseGallery])].slice(0, 8)
   }, [p, color])
   useEffect(() => setImg(0), [color])
 
@@ -76,17 +77,64 @@ export default function Product() {
 
   const details = [
     {
-      title: 'Product details',
+      title: 'Product details & Specifications',
       body: (
         <>
-          {p.description && <p style={{ marginBottom: 10 }}>{p.description}</p>}
-          {p.features?.length > 0 ? <ul>{p.features.map((f, i) => <li key={i}>{f}</li>)}</ul> : !p.description && <p>Performance {cat?.name?.toLowerCase() || 'gear'} engineered for {tone(p.categories[0])}. Moisture-wicking, quick-dry fabric with four-way stretch and a modern athletic fit.</p>}
-          <p style={{ marginTop: 10 }} className="small muted">SKU: TYK-{p.id.toString().padStart(4, '0')} · Style: {p.name}</p>
+          {p.description && <p style={{ marginBottom: 12, lineHeight: 1.6, fontSize: '0.94rem' }}>{p.description}</p>}
+          {p.features?.length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              <b style={{ display: 'block', marginBottom: 8, fontSize: '0.88rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text)' }}>Key Highlights & Features:</b>
+              <ul style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.9rem', lineHeight: 1.5 }}>
+                {p.features.map((f, i) => <li key={i}>{f}</li>)}
+              </ul>
+            </div>
+          )}
+          <div style={{ marginTop: 16, padding: '12px 14px', background: 'var(--bg-subtle)', borderRadius: 8, fontSize: '0.82rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, border: '1px solid var(--border)' }}>
+            <div><span className="muted" style={{ display: 'block' }}>Fabric / Material:</span> <b>{p.fabric || 'Dry-Fit Performance Knit'}</b></div>
+            <div><span className="muted" style={{ display: 'block' }}>Fit & Cut:</span> <b>Athletic Pro Fit</b></div>
+            <div><span className="muted" style={{ display: 'block' }}>Print Quality:</span> <b>HD Sublimation (Non-fade)</b></div>
+            <div><span className="muted" style={{ display: 'block' }}>SKU Code:</span> <b>RS-{p.id?.toString().padStart(4, '0')}</b></div>
+          </div>
         </>
       ),
     },
-    { title: 'Fabric & care', body: <><p><b>Fabric:</b> {p.fabric || (chartKey === 'shoes' ? 'Engineered mesh upper, EVA midsole, rubber outsole' : '100% polyester performance knit')}</p><p style={{ marginTop: 8 }}>Machine wash cold with like colours. Do not bleach. Do not tumble dry. Do not iron on print. Wash inside out to protect sublimation.</p></> },
-    { title: 'Shipping & returns', body: <><p>Dispatched within 24–48 hours. Free shipping above ₹999. Delivery in 2–4 working days for metros, 4–7 days elsewhere.</p><p style={{ marginTop: 8 }}>7-day easy returns and free size exchanges. <Link to="/policies/shipping-returns" className="btn btn--link">Read the full policy</Link></p></> },
+    {
+      title: 'Fabric, Material & Wash Care',
+      body: (
+        <>
+          <p style={{ lineHeight: 1.6 }}><b>Fabric:</b> {p.fabric || (chartKey === 'shoes' ? 'Engineered mesh upper, EVA midsole, rubber outsole' : '100% polyester performance sports knit')}</p>
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.88rem', lineHeight: 1.5 }}>
+            <div>✓ <b>Breathability:</b> Advanced micro-porous structure facilitates continuous ventilation and keeps athletes dry.</div>
+            <div>✓ <b>Flex & Mobility:</b> Engineered athletic stretch permits uninhibited movement during matches and workouts.</div>
+            <div>✓ <b>Wash Instructions:</b> Machine wash cold (30°C) with similar colours. Do not bleach. Do not tumble dry. Do not iron directly on crest or sublimated prints. Wash inside out.</div>
+          </div>
+        </>
+      ),
+    },
+    {
+      title: 'Team Customization & Bulk Academy Orders',
+      body: (
+        <>
+          <p style={{ lineHeight: 1.6 }}>Rishikar Sports manufactures all sportswear in our own factory unit in Saran, Bihar. For team or academy bulk orders (11+ pieces):</p>
+          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.88rem' }}>
+            <li>Free player individual name & jersey number customization</li>
+            <li>Free official club crest / school emblem & sponsor placement</li>
+            <li>Direct manufacturer pricing & bulk discounts</li>
+            <li>Custom collar designs, sleeve variations, and pattern matching</li>
+          </ul>
+          <p style={{ marginTop: 12 }} className="small muted">Need a custom squad kit? Contact our production desk via WhatsApp at +91 6299094402 or explore our 3D Studio.</p>
+        </>
+      ),
+    },
+    {
+      title: 'Shipping & Returns',
+      body: (
+        <>
+          <p style={{ lineHeight: 1.6 }}>Dispatched directly from our production warehouse within 24–48 hours. Free shipping across India on orders above ₹999. Expected delivery in 2–4 working days for metros, 4–7 days elsewhere.</p>
+          <p style={{ marginTop: 8 }}>7-day easy returns and free size exchanges. <Link to="/policies/shipping-returns" className="btn btn--link">Read the full policy</Link></p>
+        </>
+      ),
+    },
   ]
 
   return (
@@ -99,11 +147,13 @@ export default function Product() {
           <div className="gallery">
             <div className="gallery__thumbs">
               {gallery.map((g, i) => (
-                <button key={g} className={cx('gallery__thumb', i === img && 'active')} onClick={() => setImg(i)} aria-label={`Image ${i + 1}`}><img src={g} alt="" loading="lazy" /></button>
+                <button key={g} className={cx('gallery__thumb', i === img && 'active')} onClick={() => setImg(i)} aria-label={`Image ${i + 1}`}>
+                  <img src={g} alt="" loading="lazy" onError={(e) => { e.currentTarget.src = '/products/jersey.png' }} />
+                </button>
               ))}
             </div>
             <div className="gallery__main" onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--zx', ((e.clientX - r.left) / r.width) * 100 + '%'); e.currentTarget.style.setProperty('--zy', ((e.clientY - r.top) / r.height) * 100 + '%') }}>
-              <img src={gallery[img] || p.image} alt={p.name} key={gallery[img]} />
+              <img src={gallery[img] || p.image} alt={p.name} key={gallery[img]} onError={(e) => { e.currentTarget.src = '/products/jersey.png' }} />
               <div className="card__badges">
                 {pct > 0 && <span className="badge badge--sale">-{pct}%</span>}
                 {p.isNew && <span className="badge badge--new">New</span>}
@@ -126,6 +176,16 @@ export default function Product() {
                 <span className="small"><b>{p.rating}</b> <span className="muted">({p.reviews} reviews)</span></span>
                 {p.stock > 0 ? <span className="status">In stock</span> : <span className="status" style={{ background: 'var(--sale-soft)', color: 'var(--sale)' }}>Out of stock</span>}
               </div>
+              {p.fabric && (
+                <div style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(234, 88, 12, 0.08)', border: '1px solid rgba(234, 88, 12, 0.25)', borderRadius: 20, padding: '3px 12px', fontSize: '0.82rem', fontWeight: 600, color: '#ea580c' }}>
+                  <span>🧵 {p.fabric}</span>
+                </div>
+              )}
+              {p.description && (
+                <p style={{ marginTop: 10, fontSize: '0.92rem', color: 'var(--muted)', lineHeight: 1.55 }}>
+                  {p.description.length > 175 ? `${p.description.slice(0, 175)}…` : p.description}
+                </p>
+              )}
             </div>
             <div className="pinfo__price">
               <div className="price">

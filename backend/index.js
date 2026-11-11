@@ -1,3 +1,4 @@
+import './env.js'
 import express from 'express'
 import cors from 'cors'
 import path from 'path'
@@ -21,11 +22,40 @@ const _dirname = typeof __dirname !== 'undefined' ? __dirname : process.cwd()
 const app = express()
 const PORT = process.env.PORT || 5000
 
+// Trust 1st proxy hop (cPanel Apache/Nginx/Cloudflare) for accurate rate-limiting IP resolution
+app.set('trust proxy', 1)
+
 // Security: Hide server technology header
 app.disable('x-powered-by')
 
 // Security: Set security headers on all responses
 app.use(securityHeaders)
+
+// CORS Origin Allowlist (Blocks unauthorized third-party sites from browser API access)
+const ALLOWED_ORIGIN_PATTERNS = [
+  /^https:\/\/([a-z0-9-]+\.)?rishikarsports\.com$/i,
+  /^https:\/\/[a-z0-9-]+\.vercel\.app$/i,
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i,
+]
+const extraOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+
+function isOriginAllowed(origin) {
+  if (!origin) return true // Server-to-server, webhooks, curl, mobile apps
+  if (extraOrigins.includes(origin)) return true
+  return ALLOWED_ORIGIN_PATTERNS.some((re) => re.test(origin))
+}
+
+app.use(cors({
+  origin: (origin, cb) => {
+    if (isOriginAllowed(origin)) return cb(null, true)
+    return cb(null, false)
+  },
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization', 'x-admin-pin'],
+}))
 
 // High-Performance Native Gzip Compression (Reduces JSON payloads by ~75%)
 app.use((req, res, next) => {
@@ -50,24 +80,17 @@ app.use((req, res, next) => {
   next()
 })
 
-// Middlewares
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*')
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS')
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, x-admin-pin')
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end()
-  }
-  next()
-})
-app.use(cors({
-  origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization', 'x-admin-pin']
-}))
+// (CORS origin allowlist already applied above)
 
-// Body parser with safe payload limits
-app.use(express.json({ limit: '8mb' }))
+// Body parser with safe payload limits (capture raw body for Razorpay webhook HMAC verification)
+app.use(express.json({
+  limit: '8mb',
+  verify: (req, res, buf) => {
+    if (req.originalUrl && req.originalUrl.startsWith('/api/payment/webhook')) {
+      req.rawBody = buf
+    }
+  },
+}))
 app.use(express.urlencoded({ limit: '8mb', extended: true }))
 
 // Apply general API rate limiting to prevent DDoS & scraping

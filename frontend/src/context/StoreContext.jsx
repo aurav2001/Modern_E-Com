@@ -1,11 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, useCallback } from 'react'
-import { loadLS, saveLS, uid, deliveryDate } from '../lib/utils'
-import { getCoupons, getSettings, addEnquiry as dbAddEnquiry, saveProducts } from '../lib/db'
+import { loadLS, saveLS, uid, deliveryDate, normalizeOrder } from '../lib/utils'
+import { getCoupons, getSettings, saveSettings, saveCoupons, addEnquiry as dbAddEnquiry, saveProducts, subscribe as dbSubscribe } from '../lib/db'
 import { api as backendApi } from '../lib/api'
 
-const COUPONS = getCoupons()
-const SETTINGS = getSettings()
-const { freeShipAbove: FREE_SHIP_ABOVE, shippingFee: SHIPPING_FEE, codFee: COD_FEE } = SETTINGS
+const INITIAL_SETTINGS = getSettings()
+const { freeShipAbove: DEFAULT_FREE_SHIP_ABOVE, shippingFee: DEFAULT_SHIPPING_FEE, codFee: DEFAULT_COD_FEE } = INITIAL_SETTINGS
 
 const StoreContext = createContext(null)
 
@@ -114,10 +113,19 @@ function reducer(state, action) {
 
 export function StoreProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, undefined, initial)
+  const [settings, setSettingsState] = useState(() => getSettings())
+  const [coupons, setCouponsState] = useState(() => getCoupons())
   const [toasts, setToasts] = useState([])
   const [cartOpen, setCartOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    return dbSubscribe(() => {
+      setSettingsState(getSettings())
+      setCouponsState(getCoupons())
+    })
+  }, [])
 
   useEffect(() => saveLS('rs.cart', state.cart), [state.cart])
   useEffect(() => saveLS('rs.wishlist', state.wishlist), [state.wishlist])
@@ -144,12 +152,28 @@ export function StoreProvider({ children }) {
     }
   }, [])
 
-  // Auto-fetch products from server on mount so all devices see the latest catalog
+  // Auto-fetch products, settings & coupons from server on mount so ALL devices/incognito see live shipping & rates
   useEffect(() => {
     backendApi.getProducts()
       .then((res) => {
         if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
           saveProducts(res.data)
+        }
+      })
+      .catch(() => {})
+
+    backendApi.getSettings()
+      .then((res) => {
+        if (res && res.success && res.data) {
+          saveSettings(res.data, { sync: false })
+        }
+      })
+      .catch(() => {})
+
+    backendApi.getCoupons()
+      .then((res) => {
+        if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+          saveCoupons(res.data, { sync: false })
         }
       })
       .catch(() => {})
@@ -162,20 +186,33 @@ export function StoreProvider({ children }) {
   }, [])
 
   const totals = useMemo(() => {
+    const activeCoupons = coupons || getCoupons()
+    const activeSettings = settings || getSettings()
+    const freeAbove = Number(activeSettings.freeShipAbove ?? DEFAULT_FREE_SHIP_ABOVE)
+    const shipRate = Number(activeSettings.shippingFee ?? DEFAULT_SHIPPING_FEE)
     const subtotal = state.cart.reduce((a, l) => a + l.price * l.qty, 0)
     const mrpTotal = state.cart.reduce((a, l) => a + (l.mrp || l.price) * l.qty, 0)
     const count = state.cart.reduce((a, l) => a + l.qty, 0)
     let discount = 0
     let couponError = null
     if (state.coupon) {
-      const c = COUPONS[state.coupon]
+      const c = activeCoupons[state.coupon]
+      const minOrd = Number(c?.min ?? c?.minOrder ?? 0)
       if (!c) couponError = 'Invalid coupon'
-      else if (subtotal < c.min) couponError = `Add ${'₹' + (c.min - subtotal).toLocaleString('en-IN')} more to use ${state.coupon}`
-      else discount = c.type === 'pct' ? Math.round((subtotal * c.value) / 100) : c.value
+      else if (subtotal < minOrd) couponError = `Add ${'₹' + (minOrd - subtotal).toLocaleString('en-IN')} more to use ${state.coupon}`
+      else {
+        const val = Number(c.value ?? c.discount ?? 0)
+        if (c.type === 'pct' || c.type === 'percent') {
+          const raw = Math.round((subtotal * val) / 100)
+          discount = c.maxDiscount ? Math.min(Number(c.maxDiscount), raw) : raw
+        } else {
+          discount = Math.min(subtotal, val)
+        }
+      }
     }
-    const shipping = subtotal === 0 || subtotal - discount >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
+    const shipping = subtotal === 0 || subtotal - discount >= freeAbove ? 0 : shipRate
     return { subtotal, mrpTotal, count, discount, couponError, shipping, total: subtotal - discount + shipping, savings: mrpTotal - subtotal + discount }
-  }, [state.cart, state.coupon])
+  }, [state.cart, state.coupon, settings, coupons])
 
   const api = useMemo(
     () => ({
@@ -201,7 +238,8 @@ export function StoreProvider({ children }) {
       applyCoupon(code) {
         const c = code.trim().toUpperCase()
         if (!c) return dispatch({ type: 'SET_COUPON', code: null })
-        if (!COUPONS[c]) {
+        const activeCoupons = getCoupons()
+        if (!activeCoupons[c]) {
           toast('That coupon code is not valid', { tone: 'error' })
           return false
         }
@@ -258,35 +296,41 @@ export function StoreProvider({ children }) {
       addAddress: (address) => dispatch({ type: 'ADD_ADDRESS', address: { id: uid(), ...address } }),
       removeAddress: (id) => dispatch({ type: 'REMOVE_ADDRESS', id }),
       placeOrder({ address, payment, backendOrder }) {
-        const codFee = payment === 'cod' ? COD_FEE : 0
+        const codFee = String(payment || '').toLowerCase() === 'cod' ? Number(settings?.codFee ?? DEFAULT_COD_FEE) : 0
         const pin = address?.pincode || address?.pin || ''
         const expDate = /^\d{6}$/.test(pin) ? deliveryDate(+pin[0] <= 4 ? 4 : 6) : deliveryDate(5)
-        const order = backendOrder ? {
-          ...backendOrder,
-          placedAt: backendOrder.placedAt || Date.now(),
-          items: backendOrder.items || state.cart,
-          address: backendOrder.customer || address,
-          expectedDelivery: backendOrder.expectedDelivery || expDate,
-          courier: backendOrder.courier || '',
-          trackingNumber: backendOrder.trackingNumber || '',
-        } : {
-          id: 'RS-ORD-' + Math.floor(1000 + Math.random() * 9000),
-          placedAt: Date.now(),
-          items: state.cart,
-          address,
-          payment: payment || 'COD',
-          coupon: totals.discount ? state.coupon : null,
-          subtotal: totals.subtotal,
-          discount: totals.discount,
-          shipping: totals.shipping,
-          codFee,
-          total: totals.total + codFee,
-          status: 'Placed',
-          email: state.user?.email || address.email,
-          expectedDelivery: expDate,
-          courier: '',
-          trackingNumber: '',
-        }
+        const order = normalizeOrder(
+          backendOrder
+            ? {
+                ...backendOrder,
+                placedAt: backendOrder.placedAt || (backendOrder.createdAt ? new Date(backendOrder.createdAt).getTime() : Date.now()),
+                items: backendOrder.items && backendOrder.items.length > 0 ? backendOrder.items : state.cart,
+                address: { ...address, ...(backendOrder.address || {}) },
+                payment: backendOrder.payment || payment || 'razorpay',
+                email: backendOrder.email || address?.email || state.user?.email || '',
+                expectedDelivery: backendOrder.expectedDelivery || expDate,
+                courier: backendOrder.courier || '',
+                trackingNumber: backendOrder.trackingNumber || '',
+              }
+            : {
+                id: 'RS-ORD-' + Math.floor(1000 + Math.random() * 9000),
+                placedAt: Date.now(),
+                items: state.cart,
+                address,
+                payment: payment || 'COD',
+                coupon: totals.discount ? state.coupon : null,
+                subtotal: totals.subtotal,
+                discount: totals.discount,
+                shipping: totals.shipping,
+                codFee,
+                total: totals.total + codFee,
+                status: 'Placed',
+                email: state.user?.email || address.email,
+                expectedDelivery: expDate,
+                courier: '',
+                trackingNumber: '',
+              }
+        )
         dispatch({ type: 'PLACE_ORDER', order })
 
         // Asynchronously sync with Node.js backend if not already created
@@ -296,12 +340,16 @@ export function StoreProvider({ children }) {
                 name: address.name,
                 phone: address.phone,
                 email: address.email || state.user?.email || '',
+                line1: address.line1 || '',
+                line2: address.line2 || '',
                 address: address.line1 + (address.line2 ? ', ' + address.line2 : ''),
                 city: address.city || 'Chapra',
                 state: address.state || 'Bihar',
                 pincode: address.pincode || address.pin || '',
+                type: address.type || 'Home',
               },
               items: state.cart.map((it) => ({
+                key: it.key,
                 id: it.id,
                 slug: it.slug,
                 name: it.name,
@@ -311,8 +359,9 @@ export function StoreProvider({ children }) {
                 price: it.price,
                 qty: it.qty,
                 image: it.image,
+                ...(it.customDetails ? { customDetails: it.customDetails } : {}),
               })),
-              paymentMethod: payment ? payment.toUpperCase() : 'COD',
+              paymentMethod: String(payment || 'COD').toUpperCase(),
               couponCode: totals.discount ? state.coupon : null,
             }).catch((err) => console.warn('Node backend sync error:', err))
         }
@@ -324,10 +373,10 @@ export function StoreProvider({ children }) {
         dbAddEnquiry(e)
         backendApi.createEnquiry(e).catch(() => {})
       },
-      settings: SETTINGS,
-      coupons: COUPONS,
+      settings,
+      coupons,
     }),
-    [state, totals, toasts, cartOpen, searchOpen, menuOpen, toast]
+    [state, settings, coupons, totals, toasts, cartOpen, searchOpen, menuOpen, toast]
   )
 
   return <StoreContext.Provider value={api}>{children}</StoreContext.Provider>

@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { db } from '../db.js'
 import { requireAdmin } from '../middleware/auth.js'
 import { sendEnquiryEmail } from '../utils/mailer.js'
-import { sanitizeString } from '../middleware/security.js'
+import { sanitizeString, enquiryRateLimiter } from '../middleware/security.js'
 
 export const enquiryRouter = Router()
 
@@ -16,8 +16,8 @@ enquiryRouter.get('/', requireAdmin, (req, res) => {
   }
 })
 
-// POST /api/enquiries - Submit bulk customization request (Sanitized)
-enquiryRouter.post('/', (req, res) => {
+// POST /api/enquiries - Submit bulk customization request (Rate-limited & Sanitized)
+enquiryRouter.post('/', enquiryRateLimiter, (req, res) => {
   try {
     const { name, phone, email, sport, teamName, quantity, fabricPreference, budgetPerPiece, notes } = req.body
 

@@ -3,7 +3,7 @@
 import baseProducts from '../data/products.json'
 import baseMenu from '../data/menu.json'
 import { BRAND, COUPONS as BASE_COUPONS, FREE_SHIP_ABOVE, SHIPPING_FEE, COD_FEE } from '../data/content'
-import { loadLS, saveLS } from './utils'
+import { loadLS, saveLS, normalizeOrder } from './utils'
 import { api } from './api'
 
 export const KEYS = {
@@ -159,11 +159,24 @@ export const getProducts = () => {
   const list = (cached && Array.isArray(cached) && cached.length > 0) ? cached : baseProducts
   return list.map((p) => {
     let img = p.image || ''
-    if (typeof img === 'string' && img.startsWith('http://rishikarsports.com/')) {
-      img = img.replace('http://rishikarsports.com', '')
+    if (typeof img === 'string') {
+      if (img.startsWith('http://rishikarsports.com/')) {
+        img = img.replace('http://rishikarsports.com', '')
+      }
+      if (img.includes(',')) {
+        img = img.split(',')[0].trim()
+      }
     }
-    const gallery = (p.gallery || []).map((g) => (typeof g === 'string' && g.startsWith('http://rishikarsports.com/') ? g.replace('http://rishikarsports.com', '') : g))
-    return { ...p, image: img, gallery }
+    const gallery = (p.gallery || []).map((g) => {
+      if (typeof g === 'string') {
+        let cleanG = g
+        if (cleanG.startsWith('http://rishikarsports.com/')) cleanG = cleanG.replace('http://rishikarsports.com', '')
+        if (cleanG.includes(',')) cleanG = cleanG.split(',')[0].trim()
+        return cleanG
+      }
+      return g
+    })
+    return { ...p, image: img || '/products/jersey.png', gallery: gallery.length ? gallery : [img || '/products/jersey.png'] }
   })
 }
 export function saveProducts(list) {
@@ -223,7 +236,16 @@ export function getMenu() {
 }
 
 // ── Orders ────────────────────────────────────────────────
-export const getOrders = () => loadLS(KEYS.orders, [])
+export const getOrders = () => {
+  const list = loadLS(KEYS.orders, [])
+  return Array.isArray(list) ? list.map(normalizeOrder) : []
+}
+export function saveOrders(list) {
+  const normalized = (Array.isArray(list) ? list : []).map(normalizeOrder)
+  saveLS(KEYS.orders, normalized)
+  notify()
+  return normalized
+}
 export function setOrderStatus(id, status) {
   const orders = getOrders().map((o) => (o.id === id ? { ...o, status, statusAt: Date.now() } : o))
   saveLS(KEYS.orders, orders)
@@ -234,6 +256,7 @@ export function setOrderStatus(id, status) {
 export function updateOrderTracking(id, updates) {
   const orders = getOrders().map((o) => (o.id === id ? { ...o, ...updates } : o))
   saveLS(KEYS.orders, orders)
+  api.updateOrderStatus(id, undefined, 'Courier tracking details updated', updates).catch(() => {})
   notify()
   return orders
 }
@@ -301,18 +324,39 @@ export function deleteEnquiry(id) {
 export const getSettings = () => ({ ...DEFAULT_SETTINGS, ...loadLS(KEYS.settings, {}) })
 export const getCustomizerFabrics = () => getSettings().customizerFabrics || DEFAULT_FABRIC_OPTIONS
 export const getCustomizerPackages = () => getSettings().customizerPackages || DEFAULT_KIT_PACKAGES
-export function saveSettings(patch) {
+export function saveSettings(patch, { sync = true } = {}) {
   const next = { ...getSettings(), ...patch }
   saveLS(KEYS.settings, next)
-  api.saveSettings(next).catch(() => {})
+  if (sync) {
+    api.saveSettings(next).catch(() => {})
+  }
   notify()
   return next
 }
 
 // ── Coupons ───────────────────────────────────────────────
 export const getCoupons = () => loadLS(KEYS.coupons, null) || BASE_COUPONS
-export function saveCoupons(map) {
+export function saveCoupons(mapOrArr, { sync = true } = {}) {
+  const map = Array.isArray(mapOrArr)
+    ? Object.fromEntries(
+        mapOrArr
+          .filter((c) => c && c.code)
+          .map((c) => [
+            String(c.code).trim().toUpperCase(),
+            {
+              type: c.type === 'percent' || c.type === 'pct' ? 'pct' : 'flat',
+              value: Number(c.discount ?? c.value ?? 0),
+              min: Number(c.minOrder ?? c.min ?? 0),
+              ...(c.maxDiscount ? { maxDiscount: Number(c.maxDiscount) } : {}),
+              label: c.label || '',
+            },
+          ])
+      )
+    : mapOrArr
   saveLS(KEYS.coupons, map)
+  if (sync) {
+    api.saveCoupons(map).catch(() => {})
+  }
   notify()
   return map
 }

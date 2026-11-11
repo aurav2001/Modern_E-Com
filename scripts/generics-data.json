@@ -1,0 +1,12 @@
+[
+  {"file":"jersey.png","name":"Generic Jersey","cat":"jerseys","catLabel":"Jerseys","price":"300-500","path":"/products/jersey.png"},
+  {"file":"polo.png","name":"Generic Polo T-Shirt","cat":"polos","catLabel":"Polos","price":"399-450","path":"/products/polo.png"},
+  {"file":"shorts.png","name":"Generic Sports Shorts","cat":"shorts","catLabel":"Shorts","price":"200-400","path":"/products/shorts.png"},
+  {"file":"pants.png","name":"Generic Lower / Pants","cat":"lowers","catLabel":"Lowers","price":"400-550","path":"/products/pants.png"},
+  {"file":"jacket.png","name":"Generic Jacket / Tracksuit","cat":"tracksuits","catLabel":"Tracksuits","price":"950-1700","path":"/products/jacket.png"},
+  {"file":"hoodie.png","name":"Generic Pullover Hoodie","cat":"hoodies","catLabel":"Hoodies","price":"800-1300","path":"/products/hoodie.png"},
+  {"file":"cap.png","name":"Generic Cap","cat":"caps","catLabel":"Caps","price":"250-350","path":"/products/cap.png"},
+  {"file":"bag.png","name":"Player Kit Bag / Backpack","cat":"accessories","catLabel":"Accessories","price":"1500-4500","path":"/products/bag.png"},
+  {"file":"socks.png","name":"Cushioned Sports Socks","cat":"accessories","catLabel":"Accessories","price":"250","path":"/products/socks.png"},
+  {"file":"bottle.png","name":"Sports Water Bottle","cat":"accessories","catLabel":"Accessories","price":"250","path":"/products/bottle.png"}
+]

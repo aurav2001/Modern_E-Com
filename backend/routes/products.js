@@ -97,7 +97,14 @@ productRouter.post('/', requireAdmin, (req, res) => {
       return res.status(400).json({ success: false, message: 'Name and price are required' })
     }
 
-    const newSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+    const baseSlug = (slug || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+    const fabSlug = fabric ? fabric.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : ''
+    let candidateSlug = (fabSlug && !baseSlug.includes(fabSlug)) ? `${baseSlug}-${fabSlug}` : baseSlug
+    let newSlug = candidateSlug
+    let counter = 1
+    while (list.some((p) => p.slug && p.slug.toLowerCase() === newSlug.toLowerCase())) {
+      newSlug = `${candidateSlug}-${counter++}`
+    }
     const maxId = list.reduce((max, p) => Math.max(max, p.id || 0), 1000)
 
     const newProduct = {

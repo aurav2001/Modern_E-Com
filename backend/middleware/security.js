@@ -36,11 +36,11 @@ export function createRateLimiter({
   const store = rateLimitStores.get(name)
 
   return (req, res, next) => {
-    // Determine client IP (handles reverse proxy like Cloudflare, cPanel, Nginx)
+    // Determine client IP safely (relies on Express `trust proxy = 1` when behind cPanel/Nginx)
     const clientIp =
-      req.headers['x-forwarded-for']?.split(',')[0].trim() ||
+      req.ip ||
       req.headers['x-real-ip'] ||
-      req.socket.remoteAddress ||
+      req.socket?.remoteAddress ||
       'unknown-ip'
 
     const now = Date.now()
@@ -94,6 +94,22 @@ export const generalApiLimiter = createRateLimiter({
   windowMs: 10 * 60 * 1000,
   max: 400,
   message: 'Too many requests. Please slow down.',
+})
+
+// 4. Payment Gateway Limiter (Prevents Razorpay order flooding & verification brute-forcing)
+export const paymentRateLimiter = createRateLimiter({
+  name: 'payment',
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Too many payment attempts from this IP. Please wait a few minutes before trying again.',
+})
+
+// 5. Enquiry / Contact Form Limiter (Prevents email/DB spam)
+export const enquiryRateLimiter = createRateLimiter({
+  name: 'enquiry',
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Too many enquiries submitted. Please wait 15 minutes before sending another request.',
 })
 
 /**

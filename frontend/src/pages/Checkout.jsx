@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/StoreContext'
-import { formatPrice, cx } from '../lib/utils'
-import { getSettings } from '../lib/db'
+import { formatPrice, cx, deliveryDate } from '../lib/utils'
 import { api } from '../lib/api'
-
-const COD_FEE = getSettings().codFee
 import { OrderSummary } from './Cart'
 import { Crumbs } from '../components/Shared'
-import { CreditCard, Wallet, Cash, Lock, Plus, Trash } from '../components/Icons'
+import { Wallet, Cash, Lock, Plus, Trash } from '../components/Icons'
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal']
 const empty = { name: '', phone: '', email: '', line1: '', line2: '', city: '', state: 'Uttar Pradesh', pincode: '', type: 'Home' }
@@ -24,8 +21,22 @@ function loadRazorpayScript() {
   })
 }
 
+async function verifyPaymentWithRetry(payload) {
+  try {
+    return await api.verifyPayment(payload)
+  } catch (err) {
+    const isNetworkError =
+      err?.name === 'TypeError' ||
+      /failed to fetch|network/i.test(err?.message || '')
+    if (!isNetworkError) throw err
+    await new Promise((r) => setTimeout(r, 1500))
+    return await api.verifyPayment(payload)
+  }
+}
+
 export default function Checkout() {
-  const { cart, totals, user, addresses, addAddress, removeAddress, placeOrder, toast, coupon } = useStore()
+  const { cart, totals, user, addresses, addAddress, removeAddress, placeOrder, toast, coupon, settings } = useStore()
+  const activeCodFee = Number(settings?.codFee ?? 49)
   const nav = useNavigate()
   const [selected, setSelected] = useState(addresses[0]?.id || null)
   const [adding, setAdding] = useState(addresses.length === 0)
@@ -33,13 +44,16 @@ export default function Checkout() {
   const [errors, setErrors] = useState({})
   const [payment, setPayment] = useState('online')
   const [placing, setPlacing] = useState(false)
-  const [gwConfig, setGwConfig] = useState({ isConfigured: false, mode: 'dummy' })
+  const [gwConfig, setGwConfig] = useState({ isConfigured: false, mode: 'dummy', keyType: 'dummy', offline: false })
 
   useEffect(() => {
     api.getPaymentConfig()
       .then((cfg) => {
-        if (cfg && cfg.success) {
+        if (cfg) {
           setGwConfig(cfg)
+          if (cfg.isConfigured) {
+            loadRazorpayScript()
+          }
         }
       })
       .catch(() => {})
@@ -68,9 +82,11 @@ export default function Checkout() {
     toast('Address saved')
   }
 
-  const codFee = payment === 'cod' ? COD_FEE : 0
+  const codFee = payment === 'cod' ? activeCodFee : 0
 
   const submit = async () => {
+    if (placing) return
+
     let address = addresses.find((a) => a.id === selected)
     if (!address) {
       if (adding && validateAddr()) {
@@ -85,48 +101,78 @@ export default function Checkout() {
 
     // Option 1: Cash on Delivery
     if (payment === 'cod') {
-      await new Promise((r) => setTimeout(r, 800))
+      await new Promise((r) => setTimeout(r, 600))
       const order = placeOrder({ address, payment: 'COD' })
       toast('Order placed successfully via COD!')
       nav(`/order/${order.id}`, { replace: true, state: { fresh: true } })
       return
     }
 
-    // Option 2: Online Payment via Razorpay (Live or Dummy Mode)
+    // Option 2: Online Payment via Razorpay (Live / Test / Dummy Simulation)
     try {
       const orderAmount = totals.total
+      const pin = address?.pincode || address?.pin || ''
+      const expDate = /^\d{6}$/.test(pin) ? deliveryDate(+pin[0] <= 4 ? 4 : 6) : deliveryDate(5)
+
       let createRes = null
       try {
         createRes = await api.createPaymentOrder({
           amount: orderAmount,
           currency: 'INR',
           receipt: `rcpt_${Date.now()}`,
+          items: cart,
+          couponCode: totals.discount ? coupon : null,
           notes: {
             customerName: address.name,
             customerPhone: address.phone,
+            customerEmail: address.email || user?.email || '',
           },
         })
       } catch (err) {
-        console.warn('Payment order call failed, falling back to dummy:', err)
-        createRes = {
-          success: true,
-          mode: 'dummy',
-          order_id: `order_sim_${Date.now()}`,
-          amount: Math.round(orderAmount * 100),
-          currency: 'INR',
+        // Only fall back to offline simulation if backend was genuinely unreachable AND live gateway is NOT active
+        const isOfflineNetwork = err?.name === 'TypeError' || /failed to fetch/i.test(err?.message || '')
+        if (!gwConfig.isConfigured && gwConfig.offline && isOfflineNetwork) {
+          createRes = {
+            success: true,
+            isConfigured: false,
+            mode: 'dummy',
+            order_id: `order_sim_${Date.now()}`,
+            amount: Math.round(orderAmount * 100),
+            currency: 'INR',
+          }
+        } else {
+          throw err
         }
       }
 
       if (!createRes || !createRes.success) {
-        throw new Error(createRes?.message || 'Failed to initiate payment')
+        throw new Error(createRes?.message || 'Failed to initiate payment order')
       }
 
-      // SUBCASE A: LIVE RAZORPAY GATEWAY (When keys configured in .env)
-      if (createRes.mode === 'live' && createRes.key_id && createRes.key_id.startsWith('rzp_')) {
+      // SUBCASE A: REAL RAZORPAY GATEWAY (Live or Test keys configured in backend .env)
+      if (createRes.mode !== 'dummy' && createRes.key_id && createRes.key_id.startsWith('rzp_')) {
         const loaded = await loadRazorpayScript()
-        if (!loaded) {
+        if (!loaded || typeof window.Razorpay !== 'function') {
           setPlacing(false)
-          return toast('Could not load Razorpay SDK. Please check internet connection.', { tone: 'error' })
+          return toast('Could not load Razorpay SDK. Please check your internet connection.', { tone: 'error' })
+        }
+
+        const logoUrl =
+          typeof window !== 'undefined' && window.location?.origin
+            ? `${window.location.origin}/logo.png`
+            : '/logo.png'
+
+        const customerPayload = {
+          name: address.name,
+          phone: address.phone,
+          email: address.email || user?.email || '',
+          line1: address.line1 || '',
+          line2: address.line2 || '',
+          address: [address.line1, address.line2].filter(Boolean).join(', '),
+          city: address.city,
+          state: address.state,
+          pincode: address.pincode,
+          type: address.type || 'Home',
         }
 
         const options = {
@@ -134,49 +180,49 @@ export default function Checkout() {
           amount: createRes.amount,
           currency: createRes.currency || 'INR',
           name: 'Rishikar Sports',
-          description: `Sportswear Order (${totals.count} items)`,
-          image: '/logo.png',
+          description: `Sportswear Order (${totals.count} item${totals.count === 1 ? '' : 's'})`,
+          image: logoUrl,
           order_id: createRes.order_id,
           prefill: {
             name: address.name,
-            email: address.email,
+            email: address.email || user?.email || '',
             contact: address.phone,
           },
+          notes: {
+            shipping_city: address.city || '',
+            shipping_pincode: address.pincode || '',
+          },
           theme: { color: '#0e2140' },
+          retry: { enabled: true, max_count: 3 },
           handler: async function (response) {
             try {
-              toast('Payment received! Finalizing order...')
-              let verifyRes = null
-              try {
-                verifyRes = await api.verifyPayment({
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                  orderDetails: {
-                    customer: address,
-                    items: cart,
-                    couponCode: totals.discount ? coupon : null,
-                  },
-                })
-              } catch (vErr) {
-                console.warn('Backend verify call failed, proceeding with local confirmation:', vErr)
-                verifyRes = { success: true }
-              }
+              toast('Payment received! Verifying & confirming order…')
+              const verifyRes = await verifyPaymentWithRetry({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                orderDetails: {
+                  customer: customerPayload,
+                  items: cart,
+                  couponCode: totals.discount ? coupon : null,
+                  expectedDelivery: expDate,
+                },
+              })
 
-              if (verifyRes && verifyRes.success) {
+              if (verifyRes && verifyRes.success && verifyRes.verified) {
                 const order = placeOrder({
                   address,
-                  payment: 'Razorpay',
+                  payment: 'razorpay',
                   backendOrder: verifyRes.order,
                 })
                 toast('Payment verified! Order confirmed.')
                 nav(`/order/${order.id}`, { replace: true, state: { fresh: true } })
               } else {
-                toast(verifyRes?.message || 'Payment verification failed', { tone: 'error' })
+                toast(verifyRes?.message || `Payment verification failed (Ref: ${response.razorpay_payment_id})`, { tone: 'error', duration: 6000 })
                 setPlacing(false)
               }
             } catch (err) {
-              toast('Verification error: ' + err.message, { tone: 'error' })
+              toast(`Verification error (${response.razorpay_payment_id}): ${err.message}`, { tone: 'error', duration: 7000 })
               setPlacing(false)
             }
           },
@@ -190,31 +236,33 @@ export default function Checkout() {
 
         const rzp = new window.Razorpay(options)
         rzp.on('payment.failed', function (resp) {
-          toast(`Payment failed: ${resp.error?.description || 'Transaction declined'}`, { tone: 'error' })
+          toast(`Payment failed: ${resp.error?.description || 'Transaction declined'}`, { tone: 'error', duration: 5000 })
           setPlacing(false)
         })
         rzp.open()
         return
       }
 
-      // SUBCASE B: SIMULATED DUMMY TEST MODE (When keys not in .env yet, or offline)
-      toast('💳 Processing simulated online payment...', { duration: 1800 })
-      await new Promise((r) => setTimeout(r, 1200))
+      // SUBCASE B: SIMULATED DUMMY TEST MODE (Only when backend has no Razorpay keys configured)
+      toast('💳 Processing simulated online payment...', { duration: 1500 })
+      await new Promise((r) => setTimeout(r, 1000))
 
       let verifyRes = null
-      try {
+      if (!gwConfig.offline) {
         verifyRes = await api.verifyPayment({
           razorpay_order_id: createRes.order_id,
           razorpay_payment_id: `pay_dummy_${Date.now()}`,
           razorpay_signature: 'dummy_simulated_sig',
           orderDetails: {
-            customer: address,
+            customer: {
+              ...address,
+              address: [address.line1, address.line2].filter(Boolean).join(', '),
+            },
             items: cart,
             couponCode: totals.discount ? coupon : null,
+            expectedDelivery: expDate,
           },
         })
-      } catch (vErr) {
-        console.warn('Backend verify skipped (offline mode):', vErr)
       }
 
       const order = placeOrder({
@@ -227,7 +275,7 @@ export default function Checkout() {
       nav(`/order/${order.id}`, { replace: true, state: { fresh: true } })
     } catch (err) {
       console.error('Payment Error:', err)
-      toast('Payment error: ' + err.message, { tone: 'error' })
+      toast('Payment error: ' + err.message, { tone: 'error', duration: 5000 })
       setPlacing(false)
     }
   }
@@ -293,17 +341,21 @@ export default function Checkout() {
                 id="online"
                 icon={<Wallet />}
                 title="UPI / Cards / NetBanking (Online)"
-                text="Google Pay, PhonePe, Paytm, BHIM, Visa, Mastercard, NetBanking"
+                text="Google Pay, PhonePe, Paytm, BHIM, Visa, Mastercard, RuPay, NetBanking"
                 payment={payment}
                 setPayment={setPayment}
               >
                 <div style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
                   <Lock width={13} height={13} />
                   {gwConfig.isConfigured ? (
-                    <span style={{ color: '#16a34a', fontWeight: 600 }}>🟢 Official Razorpay Gateway Active</span>
+                    <span style={{ color: '#16a34a', fontWeight: 600 }}>
+                      {gwConfig.keyType === 'test'
+                        ? '🟡 Razorpay Test Gateway Active'
+                        : '🟢 Official Razorpay Live Gateway Active · Secured 256-bit SSL'}
+                    </span>
                   ) : (
                     <span style={{ color: '#ea580c', fontWeight: 500 }}>
-                      ⚡ Test Mode Active — Dummy simulation running until Razorpay keys are added in .env
+                      ⚡ Test Mode Active — Dummy simulation running until Razorpay keys are active
                     </span>
                   )}
                 </div>
@@ -313,7 +365,7 @@ export default function Checkout() {
                 id="cod"
                 icon={<Cash />}
                 title="Cash on delivery (COD)"
-                text={`Pay cash when your parcel is delivered · ₹${COD_FEE} handling fee`}
+                text={`Pay cash when your parcel is delivered · ${activeCodFee > 0 ? `₹${activeCodFee} handling fee` : 'No extra fee'}`}
                 payment={payment}
                 setPayment={setPayment}
               />
@@ -337,6 +389,7 @@ export default function Checkout() {
           </div>
           <OrderSummary
             cta
+            ctaDisabled={placing}
             onCta={submit}
             ctaLabel={placing ? (payment === 'online' ? 'Processing payment…' : 'Placing order…') : (payment === 'online' ? `Pay online · ${formatPrice(totals.total)}` : `Place order · ${formatPrice(totals.total + codFee)}`)}
             extra={codFee}

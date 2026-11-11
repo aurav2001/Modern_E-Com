@@ -1,7 +1,36 @@
 import jwt from 'jsonwebtoken'
+import crypto from 'crypto'
 import { db } from '../db.js'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'rishikar-sports-super-secret-key-2026'
+const pinFailures = new Map() // IP -> { count, lockedUntil }
+
+function timingSafeStrCompare(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8')
+  const bufB = Buffer.from(String(b || ''), 'utf8')
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false
+  return crypto.timingSafeEqual(bufA, bufB)
+}
+
+function isPinLocked(ip) {
+  const rec = pinFailures.get(ip)
+  if (!rec) return false
+  if (Date.now() > rec.lockedUntil) {
+    pinFailures.delete(ip)
+    return false
+  }
+  return rec.count >= 10
+}
+
+function recordPinFailure(ip) {
+  const now = Date.now()
+  const rec = pinFailures.get(ip)
+  if (!rec || now > rec.lockedUntil) {
+    pinFailures.set(ip, { count: 1, lockedUntil: now + 15 * 60 * 1000 })
+  } else {
+    rec.count += 1
+  }
+}
 
 /**
  * Generate a JWT token for a user or admin
@@ -38,14 +67,25 @@ export function requireAuth(req, res, next) {
 export function requireAdmin(req, res, next) {
   try {
     const settings = db.getSettings()
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown'
 
     // 1. Check custom admin PIN header strictly against stored settings.adminPin
     const rawPin = req.headers['x-admin-pin']
     const cleanPin = rawPin ? String(rawPin).replace(/['"]/g, '').trim() : null
     const validPin = settings?.adminPin ? String(settings.adminPin).trim() : null
-    if (cleanPin && validPin && cleanPin === validPin) {
-      req.user = { role: 'admin', name: 'Store Admin' }
-      return next()
+    if (cleanPin && validPin) {
+      if (isPinLocked(clientIp)) {
+        return res.status(429).json({
+          success: false,
+          message: 'Too many failed Admin PIN attempts. Please try again in 15 minutes.',
+        })
+      }
+      if (timingSafeStrCompare(cleanPin, validPin)) {
+        pinFailures.delete(clientIp)
+        req.user = { role: 'admin', name: 'Store Admin' }
+        return next()
+      }
+      recordPinFailure(clientIp)
     }
 
     // 2. Check Bearer JWT token with verified admin role
@@ -81,7 +121,15 @@ export function isAdminRequest(req) {
     const rawPin = req.headers['x-admin-pin']
     const cleanPin = rawPin ? String(rawPin).replace(/['"]/g, '').trim() : null
     const validPin = settings?.adminPin ? String(settings.adminPin).trim() : null
-    if (cleanPin && validPin && cleanPin === validPin) return true
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown'
+    if (cleanPin && validPin) {
+      if (isPinLocked(clientIp)) return false
+      if (timingSafeStrCompare(cleanPin, validPin)) {
+        pinFailures.delete(clientIp)
+        return true
+      }
+      recordPinFailure(clientIp)
+    }
 
     const authHeader = req.headers.authorization
     if (authHeader && authHeader.startsWith('Bearer ')) {

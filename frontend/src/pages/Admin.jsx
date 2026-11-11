@@ -4,16 +4,16 @@ import * as XLSX from 'xlsx'
 import * as db from '../lib/db'
 import { api } from '../lib/api'
 import { useStore } from '../context/StoreContext'
-import { formatPrice, cx } from '../lib/utils'
+import { formatPrice, cx, formatPaymentLabel, normalizeOrder, escHtml } from '../lib/utils'
+import { openOrderInvoice } from '../lib/invoice'
 import { Modal } from '../components/Shared'
 import {
   Grid, Package, User, Mail, Lock, LogOut, Plus, Trash, Search, X, ArrowRight,
-  Scissors, Truck, Check, Shield, Download, Upload,
+  Scissors, Truck, Check, Shield, Download, Upload, Printer,
 } from '../components/Icons'
 
 const STAGES = ['Placed', 'Packed', 'Shipped', 'Out for delivery', 'Delivered', 'Cancelled']
 const ENQ_STATUS = ['New', 'Contacted', 'Quoted', 'Won', 'Closed']
-const PAY = { upi: 'UPI', card: 'Card', cod: 'COD' }
 const CATS = db.getCategories().cats
 const fmtDate = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })
 const fmtTime = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -22,6 +22,24 @@ const fmtTime = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', mon
 function useDb() {
   const [, bump] = useState(0)
   useEffect(() => db.subscribe(() => bump((n) => n + 1)), [])
+}
+
+async function syncOrdersFromServer() {
+  const res = await api.getOrders()
+  if (res?.success && Array.isArray(res.data)) {
+    const local = db.getOrders()
+    const merged = new Map()
+    local.forEach((o) => merged.set(o.id, normalizeOrder(o)))
+    res.data.forEach((srv) => {
+      const n = normalizeOrder(srv)
+      const prev = merged.get(n.id) || {}
+      merged.set(n.id, { ...prev, ...n })
+    })
+    const sorted = Array.from(merged.values()).sort((a, b) => (b.placedAt || 0) - (a.placedAt || 0))
+    db.saveOrders(sorted)
+    return sorted
+  }
+  return db.getOrders()
 }
 
 export default function Admin() {
@@ -33,6 +51,11 @@ export default function Admin() {
   useEffect(() => {
     if (mainRef.current) mainRef.current.scrollTo({ top: 0, behavior: 'instant' })
   }, [tab])
+  useEffect(() => {
+    if (authed) {
+      syncOrdersFromServer().catch(() => {})
+    }
+  }, [authed])
 
   if (!authed) return <AdminLogin onDone={() => setAuthed(true)} />
   return (
@@ -179,10 +202,15 @@ function Dashboard() {
                 {orders.slice(0, 6).map((o) => (
                   <tr key={o.id}>
                     <td><b>#{o.id}</b><br /><span className="muted small">{fmtDate(o.placedAt)}</span></td>
-                    <td>{o.address.name}<br /><span className="muted small">{o.address.city}</span></td>
+                    <td>{o.address?.name}<br /><span className="muted small">{o.address?.city}</span></td>
                     <td>{o.items.reduce((a, l) => a + l.qty, 0)}</td>
                     <td><b>{formatPrice(o.total)}</b></td>
-                    <td>{PAY[o.payment]}</td>
+                    <td>
+                      {formatPaymentLabel(o)}
+                      {o.paymentStatus === 'Paid' && (
+                        <><br /><span style={{ fontSize: 11, fontWeight: 700, color: '#16a34a' }}>✓ Paid</span></>
+                      )}
+                    </td>
                     <td><StatusPill status={o.status} /></td>
                   </tr>
                 ))}
@@ -221,20 +249,35 @@ function Orders() {
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('All')
   const [open, setOpen] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
   const orders = db.getOrders()
   const list = orders.filter((o) => {
     const okStatus = filter === 'All' || (o.status || 'Placed') === filter
-    const hay = (o.id + o.address.name + o.address.city + o.email + o.items.map((l) => l.name).join(' ')).toLowerCase()
+    const hay = (o.id + (o.address?.name || '') + (o.address?.city || '') + (o.email || '') + (o.paymentDetails?.razorpay_payment_id || '') + o.items.map((l) => l.name).join(' ')).toLowerCase()
     return okStatus && (!q || hay.includes(q.toLowerCase()))
   })
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    try {
+      const updated = await syncOrdersFromServer()
+      toast(`Synced ${updated.length} orders from server`)
+    } catch (err) {
+      toast('Could not sync orders: ' + err.message, { tone: 'error' })
+    } finally {
+      setRefreshing(false)
+    }
+  }
   return (
     <>
       <header className="admin__head">
         <div><h1>Orders</h1><p className="muted">{orders.length} total · {orders.filter((o) => o.status !== 'Delivered' && o.status !== 'Cancelled').length} still to fulfil</p></div>
+        <button className="btn btn--outline btn--sm" onClick={handleRefresh} disabled={refreshing}>
+          {refreshing ? 'Syncing…' : '↻ Sync Server Orders'}
+        </button>
       </header>
 
       <div className="atools">
-        <div className="asearch"><Search /><input placeholder="Search order, customer, city…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="asearch"><Search /><input placeholder="Search order, customer, city, payment ID…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="tabs">
           {['All', ...STAGES].map((s) => <button key={s} className={cx('tab', filter === s && 'active')} onClick={() => setFilter(s)}>{s}</button>)}
         </div>
@@ -251,17 +294,27 @@ function Orders() {
                 {list.map((o) => (
                   <tr key={o.id}>
                     <td><b>#{o.id}</b><br /><span className="muted small">{fmtDate(o.placedAt)}</span></td>
-                    <td>{o.address.name}<br /><span className="muted small">{o.address.phone} · {o.address.city}</span></td>
+                    <td>{o.address?.name}<br /><span className="muted small">{o.address?.phone} · {o.address?.city}</span></td>
                     <td>{o.items.reduce((a, l) => a + l.qty, 0)}</td>
                     <td><b>{formatPrice(o.total)}</b></td>
-                    <td>{PAY[o.payment]}</td>
+                    <td>
+                      {formatPaymentLabel(o)}
+                      {o.paymentStatus && (
+                        <><br /><span style={{ fontSize: 11, fontWeight: 700, color: o.paymentStatus === 'Paid' ? '#16a34a' : '#d97706' }}>{o.paymentStatus === 'Paid' ? '✓ Paid' : o.paymentStatus}</span></>
+                      )}
+                    </td>
                     <td>
                       <select className="select select--sm" value={o.status || 'Placed'} onChange={(e) => { db.setOrderStatus(o.id, e.target.value); toast(`Order #${o.id} → ${e.target.value}`) }}>
                         {STAGES.map((s) => <option key={s}>{s}</option>)}
                       </select>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <button className="btn btn--sm btn--ghost" onClick={() => setOpen(o)}>View</button>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <button className="btn btn--sm btn--ghost" onClick={() => setOpen(o)}>View</button>
+                        <button className="btn btn--sm btn--outline" onClick={() => { if (!openOrderInvoice(o)) toast('Allow pop-ups to print invoice', { tone: 'error' }) }} title="Print / Download Invoice">
+                          <Printer width={13} height={13} /> Invoice
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -275,10 +328,24 @@ function Orders() {
         <Modal title={`Order #${open.id}`} onClose={() => setOpen(null)}>
           <div className="aorder">
             <div className="aorder__meta">
+              <div><b>Invoice #</b>INV-{open.orderNumber || String(open.id || '').replace(/^RS-ORD-/i, '')}</div>
               <div><b>Placed</b>{fmtTime(open.placedAt)}</div>
-              <div><b>Payment</b>{PAY[open.payment]}{open.coupon ? ` · ${open.coupon}` : ''}</div>
+              <div>
+                <b>Payment</b>{formatPaymentLabel(open)}{open.coupon ? ` · ${open.coupon}` : ''}
+                {open.paymentStatus && (
+                  <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: open.paymentStatus === 'Paid' ? '#16a34a' : '#d97706' }}>
+                    ({open.paymentStatus})
+                  </span>
+                )}
+              </div>
               <div><b>Status</b><StatusPill status={open.status} /></div>
             </div>
+            {open.paymentDetails?.razorpay_payment_id && (
+              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '8px 12px', fontSize: 12, marginBottom: 14, color: '#166534' }}>
+                <b>Razorpay Payment ID:</b> <code>{open.paymentDetails.razorpay_payment_id}</code>
+                {open.paymentDetails.razorpay_order_id && <> · <b>Order ID:</b> <code>{open.paymentDetails.razorpay_order_id}</code></>}
+              </div>
+            )}
             <div className="mini-lines" style={{ maxHeight: 'none' }}>
               {open.items.map((l) => (
                 <div key={l.key} style={{ marginBottom: l.customDetails ? 16 : 6 }}>
@@ -335,12 +402,13 @@ function Orders() {
                               className="btn btn--outline btn--sm"
                               style={{ height: 26, fontSize: 11, padding: '0 8px' }}
                               onClick={() => {
+                                const esc = escHtml
                                 const w = window.open('', '_blank')
                                 if (w) {
                                   w.document.write(`
                                     <html>
                                       <head>
-                                        <title>Factory Spec Sheet - ${l.customDetails.teamName}</title>
+                                        <title>Factory Spec Sheet - ${esc(l.customDetails.teamName)}</title>
                                         <style>
                                           body { font-family: system-ui, sans-serif; padding: 24px; color: #0f172a; }
                                           h1 { margin: 0 0 4px; font-size: 22px; }
@@ -353,10 +421,10 @@ function Orders() {
                                       <body>
                                         <h1>RISHIKAR SPORTS - FACTORY SPEC SHEET</h1>
                                         <div class="meta">
-                                          <b>Order #:</b> ${open.id} | <b>Team:</b> ${l.customDetails.teamName}<br/>
-                                          <b>Kit Package:</b> ${l.customDetails.kitPackage || 'Standard'} | <b>Fabric:</b> ${l.customDetails.fabric || 'Standard'}<br/>
-                                          <b>Collar:</b> ${l.customDetails.collar || 'Standard'} | <b>Sponsor:</b> ${l.customDetails.sponsorText || 'N/A'}<br/>
-                                          <b>Primary Color:</b> ${l.customDetails.primaryColor} | <b>Accent Color:</b> ${l.customDetails.accentColor}
+                                          <b>Order #:</b> ${esc(open.id)} | <b>Team:</b> ${esc(l.customDetails.teamName)}<br/>
+                                          <b>Kit Package:</b> ${esc(l.customDetails.kitPackage || 'Standard')} | <b>Fabric:</b> ${esc(l.customDetails.fabric || 'Standard')}<br/>
+                                          <b>Collar:</b> ${esc(l.customDetails.collar || 'Standard')} | <b>Sponsor:</b> ${esc(l.customDetails.sponsorText || 'N/A')}<br/>
+                                          <b>Primary Color:</b> ${esc(l.customDetails.primaryColor)} | <b>Accent Color:</b> ${esc(l.customDetails.accentColor)}
                                         </div>
                                         <table>
                                           <thead>
@@ -366,10 +434,10 @@ function Orders() {
                                             ${l.customDetails.roster.map((p, i) => `
                                               <tr>
                                                 <td>${i + 1}</td>
-                                                <td><b>${p.name || '-'}</b></td>
-                                                <td><b>${p.number || '-'}</b></td>
-                                                <td><b>${p.size || '-'}</b></td>
-                                                <td>${p.sleeve || 'Half'}</td>
+                                                <td><b>${esc(p.name || '-')}</b></td>
+                                                <td><b>${esc(p.number || '-')}</b></td>
+                                                <td><b>${esc(p.size || '-')}</b></td>
+                                                <td>${esc(p.sleeve || 'Half')}</td>
                                               </tr>
                                             `).join('')}
                                           </tbody>
@@ -425,8 +493,21 @@ function Orders() {
             <div className="summary-row total"><span>Total</span><span>{formatPrice(open.total)}</span></div>
             <div className="acard" style={{ marginTop: 16 }}>
               <h3>Deliver to</h3>
-              <p className="small">{open.address.name}<br />{open.address.line1}{open.address.line2 ? `, ${open.address.line2}` : ''}<br />{open.address.city}, {open.address.state} – {open.address.pincode}<br />{open.address.phone} · {open.email}</p>
+              <p className="small">{open.address?.name}<br />{open.address?.line1}{open.address?.line2 ? `, ${open.address.line2}` : ''}<br />{open.address?.city}, {open.address?.state} – {open.address?.pincode}<br />{open.address?.phone}{open.email ? ` · ${open.email}` : ''}</p>
             </div>
+            {Array.isArray(open.timeline) && open.timeline.length > 0 && (
+              <div className="acard" style={{ marginTop: 16 }}>
+                <h3>Order Timeline</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
+                  {open.timeline.map((ev, i) => (
+                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, color: '#475569' }}>
+                      <span><b>{ev.title}:</b> {ev.desc}</span>
+                      <span style={{ whiteSpace: 'nowrap', color: '#94a3b8' }}>{ev.time ? fmtTime(ev.time) : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="acard" style={{ marginTop: 16, background: '#f8fafc', border: '1px solid var(--line)' }}>
               <h3 style={{ fontSize: 14, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Truck width={16} height={16} /> Delivery & Courier Tracking
@@ -478,11 +559,18 @@ function Orders() {
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
-              <a className="btn btn--accent btn--sm" href={`tel:${open.address.phone}`}>Call customer</a>
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                onClick={() => { if (!openOrderInvoice(open)) toast('Allow pop-ups to print invoice', { tone: 'error' }) }}
+              >
+                <Printer width={14} height={14} /> Print / Download Invoice
+              </button>
+              <a className="btn btn--accent btn--sm" href={`tel:${open.address?.phone}`}>Call customer</a>
               <a
                 className="btn btn--outline btn--sm"
-                href={`https://wa.me/91${open.address.phone}?text=${encodeURIComponent(
-                  `Hi ${open.address.name}, your Rishikar Sports order #${open.id} status is: ${open.status || 'Placed'}.${open.courier ? ` Shipped via ${open.courier} (AWB: ${open.trackingNumber}).` : ''}${open.expectedDelivery ? ` Expected delivery by ${open.expectedDelivery}.` : ''}`
+                href={`https://wa.me/91${open.address?.phone}?text=${encodeURIComponent(
+                  `Hi ${open.address?.name}, your Rishikar Sports order #${open.id} status is: ${open.status || 'Placed'}.${open.courier ? ` Shipped via ${open.courier} (AWB: ${open.trackingNumber}).` : ''}${open.expectedDelivery ? ` Expected delivery by ${open.expectedDelivery}.` : ''}`
                 )}`}
                 target="_blank"
                 rel="noreferrer"
@@ -713,7 +801,7 @@ function Products() {
 
         const existingProducts = db.getProducts()
         const existingMap = new Map(existingProducts.map((p) => [p.slug.toLowerCase(), p]))
-        const existingNameMap = new Map(existingProducts.map((p) => [p.name.toLowerCase().trim(), p]))
+        const assignedSlugs = new Set(existingProducts.map((p) => p.slug.toLowerCase()))
 
         const parsedList = []
         let newCount = 0
@@ -747,43 +835,110 @@ function Products() {
           else if (!['jerseys', 'tshirts', 'teamwear', 'accessories'].includes(category)) category = 'jerseys'
 
           let sub = String(row.subcategory || row.sub || '').toLowerCase().trim()
-          if (!sub) {
+          if (sub.includes('bag')) {
+            sub = 'kit-bags'
+            category = 'accessories'
+          } else if (sub.includes('cap') || sub.includes('hat')) {
+            sub = 'caps'
+            category = 'accessories'
+          } else if (sub.includes('hood')) {
+            sub = 'hoodies'
+            category = 'teamwear'
+          } else if (sub.includes('sweater')) {
+            sub = 'sweaters'
+            category = 'teamwear'
+          } else if (sub.includes('short')) {
+            sub = 'shorts'
+            category = 'teamwear'
+          } else if (sub.includes('track')) {
+            sub = 'tracksuits'
+            category = 'teamwear'
+          } else if (sub.includes('lower') || sub.includes('pant')) {
+            sub = 'lowers'
+            category = 'teamwear'
+          } else if (sub.includes('polo')) {
+            sub = 'polo-tshirts'
+            category = 'tshirts'
+          } else if (sub.includes('slev') || sub.includes('sleeveless')) {
+            sub = 'sleeveless-tees'
+            category = 'tshirts'
+          } else if (sub.includes('cricket') || sub.includes('jersey')) {
+            sub = 'cricket-jerseys'
+            category = 'jerseys'
+          } else if (!sub) {
             if (category === 'jerseys') sub = 'cricket-jerseys'
             else if (category === 'tshirts') sub = 'polo-tshirts'
             else if (category === 'teamwear') sub = 'tracksuits'
             else sub = 'caps'
           }
 
-          let sizes = ['S', 'M', 'L', 'XL']
+          let sizes = ['S', 'M', 'L', 'XL', 'XXL']
           const rawSizes = row.sizes || row.size
           if (rawSizes) {
             const split = String(rawSizes).split(/[,/|]+/).map((s) => s.trim().toUpperCase()).filter(Boolean)
             if (split.length > 0) sizes = split
           }
 
-          let colors = [{ name: 'Navy Blue', hex: '#0e2140' }]
+          // Images and Gallery
+          const rawImgs = String(row.imageurl || row.image || row.images || row.photo || '/products/jersey.png')
+            .split(/[,;]+/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+          const image = rawImgs[0] || '/products/jersey.png'
+          const gallery = rawImgs.length > 0 ? rawImgs : [image]
+
+          let colors = [{ name: 'Navy Blue', hex: '#0e2140', image }]
           const rawColors = row.colors || row.color
           if (rawColors) {
             const split = String(rawColors).split(/[,/|]+/).map((c) => c.trim()).filter(Boolean)
             if (split.length > 0) {
-              colors = split.map((c) => ({
-                name: c,
-                hex: c.toLowerCase().includes('black') ? '#111827' :
-                     c.toLowerCase().includes('white') ? '#ffffff' :
-                     c.toLowerCase().includes('red') ? '#dc2626' :
-                     c.toLowerCase().includes('royal') ? '#1e40af' :
-                     c.toLowerCase().includes('green') ? '#16a34a' :
-                     c.toLowerCase().includes('yellow') ? '#eab308' : '#0e2140'
-              }))
+              colors = split.map((c, idx) => {
+                const normC = c.toLowerCase()
+                let hex = '#0e2140'
+                if (normC.includes('custom') || normC.includes('coustom')) {
+                  return { name: 'Customized Team Colors', hex: '#ea580c', image: gallery[idx] || image }
+                }
+                if (normC.includes('black')) hex = '#111827'
+                else if (normC.includes('white')) hex = '#ffffff'
+                else if (normC.includes('red')) hex = '#dc2626'
+                else if (normC.includes('royal')) hex = '#1e40af'
+                else if (normC.includes('navy')) hex = '#0e2140'
+                else if (normC.includes('green')) hex = '#16a34a'
+                else if (normC.includes('yellow')) hex = '#eab308'
+                else if (normC.includes('orange')) hex = '#ea580c'
+                else if (normC.includes('maroon')) hex = '#881337'
+                else if (normC.includes('grey') || normC.includes('gray')) hex = '#64748b'
+                return { name: c, hex, image: gallery[idx] || image }
+              })
             }
           }
 
           const fabric = String(row.fabric || row.material || 'Dotknit / Standard Poly').trim()
           const description = String(row.description || row.desc || `${name} designed for optimal athletic performance and teamwear durability.`).trim()
-          const image = String(row.imageurl || row.image || row.photo || '/products/jersey.png').trim()
 
-          const baseSlug = String(row.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''))
-          const existing = existingMap.get(baseSlug.toLowerCase()) || existingNameMap.get(name.toLowerCase())
+          // Key features bullet points
+          let features = [
+            'Premium Sublimation & Team Color Fastness',
+            'Moisture-Wicking & Rapid Sweat Evaporation',
+            'Reinforced Athletic Seams for Rugged Play',
+            'Custom Team Name & Number Printing Available'
+          ]
+          const rawFeatures = row.features || row.keyfeatures || row.bullets
+          if (rawFeatures) {
+            const splitFeat = String(rawFeatures).split(/[|\n\r;]+/).map((f) => f.trim()).filter(Boolean)
+            if (splitFeat.length > 0) features = splitFeat
+          }
+
+          // Generate unique slug using fabric to prevent collapsing variants of same product name
+          let baseSlug = String(row.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''))
+          const fabSlug = fabric ? fabric.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : ''
+          if (fabSlug && !baseSlug.includes(fabSlug)) {
+            baseSlug = `${baseSlug}-${fabSlug}`
+          }
+
+          // Only consider it an update if an explicit slug was present in Excel AND matches existing product
+          const isExplicitSlug = Boolean(row.slug)
+          const existing = isExplicitSlug ? existingMap.get(baseSlug.toLowerCase()) : null
 
           if (existing) {
             updateCount++
@@ -801,15 +956,25 @@ function Products() {
               colors: existing.colors?.length ? existing.colors : colors,
               fabric,
               description,
+              features,
               image: existing.image || image,
+              gallery: existing.gallery?.length ? existing.gallery : gallery,
               oldPrice: existing.price,
               oldStock: existing.stock,
             })
           } else {
+            // Ensure finalSlug is strictly unique
+            let finalSlug = baseSlug
+            let counter = 1
+            while (assignedSlugs.has(finalSlug.toLowerCase())) {
+              finalSlug = `${baseSlug}-${counter++}`
+            }
+            assignedSlugs.add(finalSlug.toLowerCase())
+
             newCount++
             parsedList.push({
               action: 'new',
-              slug: baseSlug,
+              slug: finalSlug,
               name,
               category,
               sub,
@@ -820,7 +985,9 @@ function Products() {
               colors,
               fabric,
               description,
+              features,
               image,
+              gallery,
               isNew: true,
               rating: 4.8,
               reviews: 14,
@@ -869,6 +1036,9 @@ function Products() {
               stock: item.stock,
               fabric: item.fabric || updatedList[idx].fabric,
               description: item.description || updatedList[idx].description,
+              features: item.features?.length ? item.features : updatedList[idx].features,
+              gallery: item.gallery?.length ? item.gallery : updatedList[idx].gallery,
+              colors: item.colors?.length ? item.colors : updatedList[idx].colors,
               categories: [item.category],
               subs: [item.sub],
               sizes: item.sizes,
@@ -889,8 +1059,9 @@ function Products() {
             colors: item.colors,
             fabric: item.fabric,
             description: item.description,
+            features: item.features || [],
             image: item.image,
-            gallery: [item.image],
+            gallery: item.gallery?.length ? item.gallery : [item.image],
             rating: item.rating || 4.8,
             reviews: item.reviews || 10,
             isNew: true,
@@ -938,6 +1109,34 @@ function Products() {
           <button className="btn btn--outline btn--sm" onClick={downloadProductTemplate} title="Download sample Excel sheet format">
             <Download width={14} height={14} /> Sample Template
           </button>
+          <a
+            href="/Rishikar_Products_Remaining_33_to_56.xlsx"
+            download="Rishikar_Products_Remaining_33_to_56.xlsx"
+            className="btn btn--outline btn--sm"
+            title="Download ready-to-import Excel sheet with remaining 24 products (items 33 to 56)"
+            style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, borderColor: '#16a34a', color: '#16a34a', fontWeight: 600 }}
+          >
+            <Download width={14} height={14} /> 📥 Remaining 24 Products (33-56)
+          </a>
+          <a
+            href="/Rishikar_Products_Import_Ready.xlsx"
+            download="Rishikar_Products_Import_Ready.xlsx"
+            className="btn btn--outline btn--sm"
+            title="Download ready-to-import Excel sheet with all 56 products, descriptions, features, and images"
+            style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, borderColor: 'var(--accent)', color: 'var(--accent)', fontWeight: 600 }}
+          >
+            <Download width={14} height={14} /> 📥 All 56 Products
+          </a>
+          <a
+            href="/gallery.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn--outline btn--sm"
+            title="Open visual image gallery to copy image URLs for Excel"
+            style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          >
+            🖼️ Image Catalog
+          </a>
           <button className="btn btn--outline btn--sm" onClick={() => excelFileRef.current?.click()} title="Import products in bulk from Excel sheet">
             <Upload width={14} height={14} /> Import Excel
           </button>
@@ -970,12 +1169,54 @@ function Products() {
       <div className="acard" style={{ padding: 0 }}>
         <div className="atable-wrap">
           <table className="atable">
-            <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>MRP</th><th>Stock</th><th>Flags</th><th></th></tr></thead>
+            <thead>
+              <tr>
+                <th style={{ width: 48, textAlign: 'center' }}>#</th>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>MRP</th>
+                <th>Stock</th>
+                <th>Flags</th>
+                <th></th>
+              </tr>
+            </thead>
             <tbody>
-              {list.map((p) => (
-                <tr key={p.slug}>
+              {list.map((p, idx) => (
+                <tr key={p.slug || idx}>
+                  <td style={{ textAlign: 'center', fontWeight: 700, color: '#64748b', fontSize: 13, background: 'rgba(0,0,0,0.01)' }}>
+                    {idx + 1}
+                  </td>
                   <td>
-                    <div className="aprod"><img src={p.image} alt="" /><div><b>{p.name}</b><span className="muted small">{p.slug}</span></div></div>
+                    <div className="aprod">
+                      <img
+                        src={(typeof p.image === 'string' && p.image.includes(',')) ? p.image.split(',')[0].trim() : (p.image || '/products/jersey.png')}
+                        onError={(e) => { e.currentTarget.src = '/products/jersey.png' }}
+                        alt=""
+                      />
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <b>{p.name}</b>
+                          {p.fabric && (() => {
+                            let clean = String(p.fabric).replace(/\(.*?\)/g, '').replace(/[뼽뿯₽₹]+/g, '').trim()
+                            if (clean.length > 24) clean = clean.slice(0, 22).trim() + '…'
+                            return clean ? (
+                              <span style={{ background: '#f8fafc', color: '#475569', border: '1px solid #e2e8f0', padding: '1px 7px', borderRadius: 6, fontSize: 11, fontWeight: 600 }}>
+                                {clean}
+                              </span>
+                            ) : null
+                          })()}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
+                          {p.id && (
+                            <span style={{ background: '#f1f5f9', color: '#475569', padding: '1px 5px', borderRadius: 4, fontSize: 10, fontWeight: 700, border: '1px solid #cbd5e1' }}>
+                              ID: #{p.id}
+                            </span>
+                          )}
+                          <span className="muted small">{p.slug}</span>
+                        </div>
+                      </div>
+                    </div>
                   </td>
                   <td className="small">{CATS.find((c) => c.slug === p.categories[0])?.name || p.categories[0]}</td>
                   <td><input className="input input--cell" type="number" value={p.price} onChange={(e) => quick(p.slug, { price: +e.target.value })} /></td>
@@ -1057,6 +1298,7 @@ function Products() {
               <table className="atable" style={{ minWidth: 640 }}>
                 <thead>
                   <tr>
+                    <th style={{ width: 44, textAlign: 'center' }}>#</th>
                     <th>Action</th>
                     <th>Product Name</th>
                     <th>Category</th>
@@ -1069,6 +1311,9 @@ function Products() {
                 <tbody>
                   {excelPreview.items.map((item, idx) => (
                     <tr key={idx}>
+                      <td style={{ textAlign: 'center', fontWeight: 700, color: 'var(--muted)', fontSize: 12 }}>
+                        {idx + 1}
+                      </td>
                       <td>
                         {item.action === 'new' ? (
                           <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
@@ -1359,21 +1604,45 @@ function ProductEditor({ product, onClose, onSave, onDelete }) {
 
   const save = (e) => {
     e.preventDefault()
+    if (!f.name || !f.name.trim()) {
+      toast('Product name is required!')
+      return
+    }
     const fullGallery = [f.image, f.hoverImage].filter(Boolean)
     colors.forEach((c) => {
       if (c.image && !fullGallery.includes(c.image)) fullGallery.push(c.image)
     })
     const uniqueGallery = [...new Set(fullGallery)]
 
+    const isNew = !product.id
+    let finalSlug = f.slug || slugify(f.name)
+    if (isNew) {
+      const existingProducts = db.getProducts()
+      let counter = 1
+      let candidate = finalSlug
+      if (f.fabric) {
+        const fabSlug = slugify(f.fabric)
+        if (fabSlug && !candidate.includes(fabSlug)) {
+          candidate = `${finalSlug}-${fabSlug}`
+        }
+      }
+      let testSlug = candidate
+      while (existingProducts.some((p) => p.slug && p.slug.toLowerCase() === testSlug.toLowerCase())) {
+        testSlug = `${candidate}-${counter++}`
+      }
+      finalSlug = testSlug
+    }
+
     onSave({
       ...product,
-      name: f.name,
-      slug: f.slug || slugify(f.name),
+      name: f.name.trim(),
+      slug: finalSlug,
       price: +f.price || 0,
       mrp: f.mrp ? +f.mrp : null,
       stock: +f.stock || 0,
       gst: Number(f.gst) || 5,
       image: f.image,
+      hoverImage: f.hoverImage || '',
       gallery: uniqueGallery.length ? uniqueGallery : [f.image],
       categories: [f.categories[0]],
       subs: f.subs,
@@ -1920,6 +2189,26 @@ function Settings({ onSignOut }) {
   const [customFabrics, setCustomFabrics] = useState(() => db.getCustomizerFabrics())
   const [customPackages, setCustomPackages] = useState(() => db.getCustomizerPackages())
   const set = (k) => (e) => setS({ ...s, [k]: e.target.value })
+
+  useEffect(() => {
+    api.getSettings()
+      .then((res) => {
+        if (res?.success && res.data) {
+          const merged = db.saveSettings(res.data, { sync: false })
+          setS(merged)
+          if (merged.customizerFabrics) setCustomFabrics(merged.customizerFabrics)
+          if (merged.customizerPackages) setCustomPackages(merged.customizerPackages)
+        }
+      })
+      .catch(() => {})
+    api.getCoupons()
+      .then((res) => {
+        if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+          setCoupons(db.saveCoupons(res.data, { sync: false }))
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   const saveShop = (e) => {
     e.preventDefault()

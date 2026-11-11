@@ -1,331 +1,619 @@
-<!DOCTYPE html>
-<html>
+﻿<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>WhatsApp Product Images Catalog</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rishikar Sports - Product Image & Price Reference Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 20px; }
-  h1 { text-align: center; margin-bottom: 24px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-  .card { background: #1e293b; border-radius: 10px; padding: 12px; border: 1px solid #334155; }
-  .num { font-weight: bold; color: #38bdf8; font-size: 14px; margin-bottom: 6px; }
-  img { width: 100%; height: 220px; object-fit: contain; background: #fff; border-radius: 6px; }
-  .name { font-size: 11px; color: #94a3b8; margin-top: 8px; word-break: break-all; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background: #090d16;
+    color: #f1f5f9;
+    min-height: 100vh;
+    padding: 30px 20px 80px;
+  }
+  .container { max-width: 1400px; margin: 0 auto; }
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 24px 20px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid #334155;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .badge-tag {
+    display: inline-block;
+    background: rgba(234, 88, 12, 0.2);
+    color: #fb923c;
+    border: 1px solid rgba(234, 88, 12, 0.4);
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+  p.subtitle { color: #94a3b8; font-size: 15px; max-width: 760px; margin: 0 auto 16px; line-height: 1.5; }
+
+  .instructions-box {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid #3b82f6;
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin: 16px auto 0;
+    max-width: 860px;
+    text-align: left;
+    font-size: 13px;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .instructions-box b { color: #60a5fa; }
+
+  .controls-bar {
+    position: sticky;
+    top: 10px;
+    z-index: 100;
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(12px);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  }
+  .search-wrapper { flex: 1; min-width: 260px; position: relative; }
+  .search-input {
+    width: 100%;
+    padding: 10px 16px 10px 38px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .search-input:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2); }
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 14px;
+  }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filter-btn {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #94a3b8;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover { background: #334155; color: #fff; }
+  .filter-btn.active {
+    background: #f97316;
+    border-color: #f97316;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+  }
+
+  .section-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin: 36px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #334155;
+    margin-left: 8px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: #141b2d;
+    border: 1px solid #28334e;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.4);
+    border-color: #f97316;
+  }
+  .card-img-wrap {
+    width: 100%;
+    height: 220px;
+    background: #fff;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .card-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transition: transform 0.2s;
+  }
+  .card:hover .card-img { transform: scale(1.05); }
+
+  .badge-id {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(4px);
+    color: #38bdf8;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .badge-cat {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(4px);
+    color: #e2e8f0;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #334155;
+  }
+
+  .card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 8px;
+  }
+  .product-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.35;
+  }
+  .product-desc {
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.4;
+  }
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px dashed #28334e;
+  }
+  .price-label { font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600; }
+  .price-value { font-size: 17px; font-weight: 800; color: #22c55e; }
+
+  .path-box {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .path-code {
+    flex: 1;
+    background: #090d16;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-family: monospace;
+    font-size: 11px;
+    color: #f59e0b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: all;
+  }
+  .copy-btn {
+    background: #1e293b;
+    border: 1px solid #3b82f6;
+    color: #60a5fa;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .copy-btn:hover { background: #2563eb; color: #fff; }
+  .copy-btn.copied { background: #16a34a; border-color: #16a34a; color: #fff; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #16a34a;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    font-weight: 700;
+    font-size: 14px;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.25s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Modal preview */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-content {
+    background: #1e293b;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 650px;
+    width: 100%;
+    text-align: center;
+    border: 1px solid #475569;
+    position: relative;
+  }
+  .modal-img {
+    max-width: 100%;
+    max-height: 480px;
+    border-radius: 10px;
+    background: #fff;
+    object-fit: contain;
+    margin-bottom: 16px;
+  }
+  .close-modal {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    font-size: 24px;
+    color: #94a3b8;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+  .close-modal:hover { color: #fff; }
 </style>
 </head>
 <body>
-  <h1>WhatsApp Product Images (62 items)</h1>
-  <div class="grid">
-  <div class="card">
-    <div class="num">#1</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.51%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.51 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.51 PM (1).jpeg</div>
+<div class="container">
+  <header>
+    <div class="badge-tag">Rishikar Sports Visual Image Catalog</div>
+    <h1>Product Images, Names & Prices Guide</h1>
+    <p class="subtitle">
+      Use this visual tool to match your products with the exact image URLs. Click <b>"Copy Path"</b> on any image to copy its Excel format URL directly into your clipboard!
+    </p>
+    <div class="instructions-box">
+      <span style="font-size: 22px;">💡</span>
+      <div>
+        <b>How to use in Excel Bulk Upload:</b> In your Excel sheet under the <b>ImageURL</b> column, paste the copied path (e.g. <code>/products/rs/rs-prod-15.jpg</code> or generic <code>/products/jersey.png</code>).
+      </div>
+    </div>
+  </header>
+
+  <div class="controls-bar">
+    <div class="search-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" class="search-input" placeholder="Search by name, price, category, or code (e.g. cricket, 1020, rs-prod-35)..." />
+    </div>
+    <div class="filter-group">
+      <button class="filter-btn active" data-filter="all">All (<span id="totalCount">0</span>)</button>
+      <button class="filter-btn" data-filter="kits">Match Kits (₹950 - ₹1220)</button>
+      <button class="filter-btn" data-filter="jerseys">Jerseys & Tees (₹300 - ₹450)</button>
+      <button class="filter-btn" data-filter="polos">Polos (₹400 - ₹420)</button>
+      <button class="filter-btn" data-filter="lowers">Lowers (₹400 - ₹550)</button>
+      <button class="filter-btn" data-filter="shorts">Shorts (₹200 - ₹300)</button>
+      <button class="filter-btn" data-filter="caps">Caps & Hats (₹300 - ₹320)</button>
+      <button class="filter-btn" data-filter="tracksuits">Tracksuits (₹950 - ₹1700)</button>
+      <button class="filter-btn" data-filter="sweaters">Sweaters & Hoodies (₹1100 - ₹1300)</button>
+      <button class="filter-btn" data-filter="generic">Default Category Icons</button>
+    </div>
   </div>
-  <div class="card">
-    <div class="num">#2</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.51%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.51 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.51 PM (2).jpeg</div>
+
+  <div id="genericsSection">
+    <div class="section-title">Generic Category Icons (Use when custom photo is not needed)</div>
+    <div class="grid" id="genericsGrid"></div>
   </div>
-  <div class="card">
-    <div class="num">#3</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.51%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.51 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.51 PM.jpeg</div>
+
+  <div class="section-title">Actual Client WhatsApp Catalogue Photos (62 Real Items)</div>
+  <div class="grid" id="productsGrid"></div>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="close-modal" onclick="closeModal()">&times;</button>
+    <img id="modalImg" class="modal-img" src="" alt="" />
+    <h3 id="modalTitle" style="color: #fff; margin-bottom: 8px;"></h3>
+    <p id="modalPath" style="font-family: monospace; color: #f59e0b; margin-bottom: 12px; font-size: 13px;"></p>
+    <button id="modalCopyBtn" class="filter-btn active" style="margin: 0 auto; display: block;">Copy Image URL</button>
   </div>
-  <div class="card">
-    <div class="num">#4</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.52%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.52 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.52 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#5</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.52%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.52 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.52 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#6</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.52%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.52 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.52 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#7</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.53%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.53 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.53 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#8</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.53%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.53 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.53 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#9</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.53%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.53 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.53 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#10</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.54%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.54 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.54 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#11</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.54%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.54 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.54 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#12</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.54%20PM%20(3).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.54 PM (3).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.54 PM (3).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#13</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.54%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.54 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.54 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#14</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.55%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.55 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.55 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#15</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.55%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.55 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.55 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#16</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.55%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.55 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.55 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#17</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.56%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.56 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.56 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#18</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.56%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.56 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.56 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#19</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.56%20PM%20(3).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.56 PM (3).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.56 PM (3).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#20</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.56%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.56 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.56 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#21</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.57%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.57 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.57 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#22</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.57%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.57 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.57 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#23</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.57%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.57 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.57 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#24</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.58%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.58 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.58 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#25</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.58%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.58 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.58 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#26</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.58%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.58 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.58 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#27</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.59%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.59 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.59 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#28</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.59%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.59 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.59 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#29</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.45.59%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.45.59 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.45.59 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#30</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.00%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.00 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.00 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#31</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.00%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.00 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.00 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#32</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.00%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.00 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.00 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#33</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.01%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.01 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.01 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#34</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.01%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.01 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.01 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#35</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.01%20PM%20(3).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.01 PM (3).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.01 PM (3).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#36</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.01%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.01 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.01 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#37</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.02%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.02 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.02 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#38</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.02%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.02 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.02 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#39</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.02%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.02 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.02 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#40</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.03%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.03 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.03 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#41</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.03%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.03 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.03 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#42</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.03%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.03 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.03 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#43</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.04%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.04 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.04 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#44</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.04%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.04 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.04 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#45</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.04%20PM%20(3).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.04 PM (3).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.04 PM (3).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#46</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.04%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.04 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.04 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#47</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.05%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.05 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.05 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#48</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.05%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.05 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.05 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#49</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.05%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.05 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.05 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#50</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.06%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.06 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.06 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#51</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.06%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.06 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.06 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#52</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.06%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.06 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.06 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#53</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.07%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.07 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.07 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#54</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.07%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.07 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.07 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#55</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.07%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.07 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.07 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#56</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.08%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.08 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.08 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#57</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.08%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.08 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.08 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#58</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.08%20PM%20(3).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.08 PM (3).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.08 PM (3).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#59</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.08%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.08 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.08 PM.jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#60</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.09%20PM%20(1).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.09 PM (1).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.09 PM (1).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#61</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.09%20PM%20(2).jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.09 PM (2).jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.09 PM (2).jpeg</div>
-  </div>
-  <div class="card">
-    <div class="num">#62</div>
-    <img src="/products/whatsapp/WhatsApp%20Image%202026-09-23%20at%207.46.09%20PM.jpeg" alt="WhatsApp Image 2026-09-23 at 7.46.09 PM.jpeg" />
-    <div class="name">WhatsApp Image 2026-09-23 at 7.46.09 PM.jpeg</div>
-  </div>
-  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+  const generics = [
+  {"file":"jersey.png","name":"Generic Jersey","cat":"jerseys","catLabel":"Jerseys","price":"300-500","path":"/products/jersey.png"},
+  {"file":"polo.png","name":"Generic Polo T-Shirt","cat":"polos","catLabel":"Polos","price":"399-450","path":"/products/polo.png"},
+  {"file":"shorts.png","name":"Generic Sports Shorts","cat":"shorts","catLabel":"Shorts","price":"200-400","path":"/products/shorts.png"},
+  {"file":"pants.png","name":"Generic Lower / Pants","cat":"lowers","catLabel":"Lowers","price":"400-550","path":"/products/pants.png"},
+  {"file":"jacket.png","name":"Generic Jacket / Tracksuit","cat":"tracksuits","catLabel":"Tracksuits","price":"950-1700","path":"/products/jacket.png"},
+  {"file":"hoodie.png","name":"Generic Pullover Hoodie","cat":"hoodies","catLabel":"Hoodies","price":"800-1300","path":"/products/hoodie.png"},
+  {"file":"cap.png","name":"Generic Cap","cat":"caps","catLabel":"Caps","price":"250-350","path":"/products/cap.png"},
+  {"file":"bag.png","name":"Player Kit Bag / Backpack","cat":"accessories","catLabel":"Accessories","price":"1500-4500","path":"/products/bag.png"},
+  {"file":"socks.png","name":"Cushioned Sports Socks","cat":"accessories","catLabel":"Accessories","price":"250","path":"/products/socks.png"},
+  {"file":"bottle.png","name":"Sports Water Bottle","cat":"accessories","catLabel":"Accessories","price":"250","path":"/products/bottle.png"}
+]
+;
+  const products = [
+  {"id":1,"file":"rs-prod-01.jpg","name":"RS Cricket Wide-Brim Sun Hat","cat":"caps","catLabel":"Caps & Hats","price":310,"desc":"Cricket sun hat with brim & chin cord"},
+  {"id":2,"file":"rs-prod-02.jpg","name":"RS Pro Sublimation Sports Shorts","cat":"shorts","catLabel":"Shorts","price":300,"desc":"Sublimated match & gym shorts"},
+  {"id":3,"file":"rs-prod-03.jpg","name":"RS Official Embroidered Sports Cap","cat":"caps","catLabel":"Caps & Hats","price":300,"desc":"3D embroidered team cap"},
+  {"id":4,"file":"rs-prod-04.jpg","name":"RS 4-Way Plain Lower / Track Pant","cat":"lowers","catLabel":"Lowers & Pants","price":400,"desc":"Solid black/navy performance lower"},
+  {"id":5,"file":"rs-prod-05.jpg","name":"RS Sublimation Match Shorts (Design 2)","cat":"shorts","catLabel":"Shorts","price":300,"desc":"Multi-color cricket/football shorts"},
+  {"id":6,"file":"rs-prod-06.jpg","name":"RS Classic Training Plain Shorts","cat":"shorts","catLabel":"Shorts","price":250,"desc":"Basic training shorts with side piping"},
+  {"id":7,"file":"rs-prod-07.jpg","name":"RS Pro Sublimation Shorts (Royal Blue)","cat":"shorts","catLabel":"Shorts","price":300,"desc":"Royal blue athletic match shorts"},
+  {"id":8,"file":"rs-prod-08.jpg","name":"RS Sublimation Team Shorts (Black/Neon)","cat":"shorts","catLabel":"Shorts","price":300,"desc":"Sublimated shorts with contrast graphics"},
+  {"id":9,"file":"rs-prod-09.jpg","name":"BCA Official Match Cap","cat":"caps","catLabel":"Caps & Hats","price":320,"desc":"Bihar Cricket Association embroidered cap"},
+  {"id":10,"file":"rs-prod-10.jpg","name":"RS Sublimated Kit - Black & Gold","cat":"kits","catLabel":"Match Kits","price":1220,"desc":"Jersey + Lower + Cap 3-piece combo"},
+  {"id":11,"file":"rs-prod-11.jpg","name":"RS Sublimated Kit - Charcoal & Bronze","cat":"kits","catLabel":"Match Kits","price":1220,"desc":"Full match kit combo"},
+  {"id":12,"file":"rs-prod-12.jpg","name":"RS Sublimated Kit - Black & Neon Green","cat":"kits","catLabel":"Match Kits","price":1220,"desc":"Full match kit combo"},
+  {"id":13,"file":"rs-prod-13.jpg","name":"RS Sublimated Kit - Charcoal & Pink","cat":"kits","catLabel":"Match Kits","price":1220,"desc":"Full match kit combo"},
+  {"id":14,"file":"rs-prod-14.jpg","name":"RS Sublimated Kit - Black & Red Flare","cat":"kits","catLabel":"Match Kits","price":1220,"desc":"Full match kit combo"},
+  {"id":15,"file":"rs-prod-15.jpg","name":"RS Sublimated Kit - Navy & Orange","cat":"kits","catLabel":"Match Kits","price":1220,"desc":"Client flagship full match kit combo"},
+  {"id":16,"file":"rs-prod-16.jpg","name":"RS Sublimated Kit - Sky Blue & Yellow","cat":"kits","catLabel":"Match Kits","price":1220,"desc":"Full match kit combo"},
+  {"id":17,"file":"rs-prod-17.jpg","name":"RS Tournament Match Kit - Navy/Cyan","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full sleeve jersey & trouser combo"},
+  {"id":18,"file":"rs-prod-18.jpg","name":"RS Pro Cricket Whites Match Kit","cat":"kits","catLabel":"Match Kits","price":770,"desc":"White test match jersey & lower"},
+  {"id":19,"file":"rs-prod-19.jpg","name":"RS Sublimated Match Kit - Cyan Strike","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full sleeve jersey & lower"},
+  {"id":20,"file":"rs-prod-20.jpg","name":"RS Round Neck Full Sleeve Training Tee","cat":"jerseys","catLabel":"Jerseys & Tees","price":320,"desc":"Full sleeve sublimated/printed t-shirt"},
+  {"id":21,"file":"rs-prod-21.jpg","name":"RS Match Kit - Red & Black Flare","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full sleeve jersey & trouser"},
+  {"id":22,"file":"rs-prod-22.jpg","name":"RS Sublimated Match Kit - Royal White","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Jersey & pant tournament set"},
+  {"id":23,"file":"rs-prod-23.jpg","name":"RS Match Winner Kit - Black & Grey","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full sleeve kit with stealth graphics"},
+  {"id":24,"file":"rs-prod-24.jpg","name":"RS Match Kit - Forest Green & Black","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Tournament kit combo"},
+  {"id":25,"file":"rs-prod-25.jpg","name":"RS Athletic Polo Multi-Design Chart","cat":"polos","catLabel":"Polos","price":420,"desc":"17-design polo collection graphic"},
+  {"id":26,"file":"rs-prod-26.jpg","name":"RS Match Kit - Black & Blaze Orange","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full kit combo"},
+  {"id":27,"file":"rs-prod-27.jpg","name":"RS Match Kit - Navy & Gold Victory","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full sleeve match kit"},
+  {"id":28,"file":"rs-prod-28.jpg","name":"RS Half-Sleeve Match Kit (Set of 2)","cat":"kits","catLabel":"Match Kits","price":950,"desc":"Half sleeve sublimated kit"},
+  {"id":29,"file":"rs-prod-29.jpg","name":"RS Dual-Combo Hybrid Jersey","cat":"jerseys","catLabel":"Jerseys & Tees","price":420,"desc":"PMC + Fusion collar jersey"},
+  {"id":30,"file":"rs-prod-30.jpg","name":"RS Match Kit - Navy & Parrot Green","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Sublimated tournament set"},
+  {"id":31,"file":"rs-prod-31.jpg","name":"RS Sublimated Match Kit - Royal Wave","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full sleeve jersey & pant"},
+  {"id":32,"file":"rs-prod-32.jpg","name":"RS Raglan Collar Match Jersey (No. 10)","cat":"jerseys","catLabel":"Jerseys & Tees","price":420,"desc":"Raglan collar sublimation jersey"},
+  {"id":33,"file":"rs-prod-33.jpg","name":"RS Pro Sublimation Cricket Lower","cat":"lowers","catLabel":"Lowers & Pants","price":550,"desc":"Sublimated track pant / lower"},
+  {"id":34,"file":"rs-prod-34.jpg","name":"RS Royal & Gold Championship Kit","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full sleeve match kit set"},
+  {"id":35,"file":"rs-prod-35.jpg","name":"RS PRO Sublimated Match Jersey","cat":"jerseys","catLabel":"Jerseys & Tees","price":420,"desc":"Flagship round/collar match jersey"},
+  {"id":36,"file":"rs-prod-36.jpg","name":"RS Match Jersey - White & Navy","cat":"jerseys","catLabel":"Jerseys & Tees","price":390,"desc":"Sublimated short sleeve jersey"},
+  {"id":37,"file":"rs-prod-37.jpg","name":"RS Sublimated Jersey - Royal & Gold","cat":"jerseys","catLabel":"Jerseys & Tees","price":420,"desc":"Half sleeve collar match jersey"},
+  {"id":38,"file":"rs-prod-38.jpg","name":"RS Athletic Polo - Orange & Steel","cat":"polos","catLabel":"Polos","price":420,"desc":"Collared performance polo tee"},
+  {"id":39,"file":"rs-prod-39.jpg","name":"RS Match Jersey - Sky Blue Pattern","cat":"jerseys","catLabel":"Jerseys & Tees","price":390,"desc":"Digital print match jersey"},
+  {"id":40,"file":"rs-prod-40.jpg","name":"RS Sublimation Jaycart Sleeveless Jersey","cat":"jerseys","catLabel":"Jerseys & Tees","price":450,"desc":"Sleeveless inner vest / jersey"},
+  {"id":41,"file":"rs-prod-41.jpg","name":"RS V-Neck Jaycart Sleeveless Jersey","cat":"jerseys","catLabel":"Jerseys & Tees","price":450,"desc":"V-neck performance inner vest"},
+  {"id":42,"file":"rs-prod-42.jpg","name":"RS Sublimation Team Kit - Yellow/Black","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full tournament kit combo"},
+  {"id":43,"file":"rs-prod-43.jpg","name":"RS Pro Athletic Tracksuit (Zip Jacket + Pant)","cat":"tracksuits","catLabel":"Tracksuits","price":1700,"desc":"Premium micro-poly tracksuit set"},
+  {"id":44,"file":"rs-prod-44.jpg","name":"RS Sports Sleeveless Half Sweater / Vest","cat":"sweaters","catLabel":"Sweaters & Hoodies","price":1100,"desc":"Cricket thermal half-sweater"},
+  {"id":45,"file":"rs-prod-45.jpg","name":"RS India Edition Pullover Hoodie","cat":"hoodies","catLabel":"Sweaters & Hoodies","price":1300,"desc":"India cricket tri-color theme hoodie"},
+  {"id":46,"file":"rs-prod-46.jpg","name":"Solar Corner Corporate Tournament Kit","cat":"kits","catLabel":"Match Kits","price":950,"desc":"Corporate league match kit"},
+  {"id":47,"file":"rs-prod-47.jpg","name":"RS Sublimated Jersey - Royal Winning","cat":"jerseys","catLabel":"Jerseys & Tees","price":420,"desc":"Match jersey"},
+  {"id":48,"file":"rs-prod-48.jpg","name":"RS Match Jersey - Maroon & Black","cat":"jerseys","catLabel":"Jerseys & Tees","price":390,"desc":"Sublimated cricket jersey"},
+  {"id":49,"file":"rs-prod-49.jpg","name":"RS Sublimated Match Kit - Orange Wave","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full sleeve match kit"},
+  {"id":50,"file":"rs-prod-50.jpg","name":"RS Cricket Match Kit - White & Red","cat":"kits","catLabel":"Match Kits","price":950,"desc":"Tournament kit"},
+  {"id":51,"file":"rs-prod-51.jpg","name":"RS Sublimation Jersey - Navy Striped","cat":"jerseys","catLabel":"Jerseys & Tees","price":390,"desc":"Short sleeve jersey"},
+  {"id":52,"file":"rs-prod-52.jpg","name":"RS Elite Pullover Performance Hoodie","cat":"hoodies","catLabel":"Sweaters & Hoodies","price":1300,"desc":"Winter athletic fleece hoodie"},
+  {"id":53,"file":"rs-prod-53.jpg","name":"RS Plain Lower - Solid Navy","cat":"lowers","catLabel":"Lowers & Pants","price":400,"desc":"4-way stretch gym/running lower"},
+  {"id":54,"file":"rs-prod-54.jpg","name":"RS Cricket Sun Hat - Navy Blue","cat":"caps","catLabel":"Caps & Hats","price":310,"desc":"Wide-brim hat navy blue"},
+  {"id":55,"file":"rs-prod-55.jpg","name":"RS Classic Solid Collar Polo T-Shirt","cat":"polos","catLabel":"Polos","price":400,"desc":"Solid collar cotton/poly polo"},
+  {"id":56,"file":"rs-prod-56.jpg","name":"RS Sublimation Jersey - Gold Wave Back","cat":"jerseys","catLabel":"Jerseys & Tees","price":420,"desc":"Match jersey back detail"},
+  {"id":57,"file":"rs-prod-57.jpg","name":"SCA U-19 & U-23 Match Kit","cat":"kits","catLabel":"Match Kits","price":950,"desc":"Saran Cricket Association kit"},
+  {"id":58,"file":"rs-prod-58.jpg","name":"SCA U-23 Match Kit - Navy & Sky","cat":"kits","catLabel":"Match Kits","price":950,"desc":"Saran Cricket Association kit"},
+  {"id":59,"file":"rs-prod-59.jpg","name":"RS Sublimated Jersey - Gold Wave Edition","cat":"jerseys","catLabel":"Jerseys & Tees","price":420,"desc":"Premium gold edition jersey"},
+  {"id":60,"file":"rs-prod-60.jpg","name":"RS Sublimated Match Kit - Green Striker","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Tournament match kit"},
+  {"id":61,"file":"rs-prod-61.jpg","name":"RS Sublimation Match Kit - Blue Fire","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Full kit combo"},
+  {"id":62,"file":"rs-prod-62.jpg","name":"SCA Official Senior Match Kit","cat":"kits","catLabel":"Match Kits","price":1020,"desc":"Saran Senior team kit"}
+]
+;
+
+  const genericsGrid = document.getElementById('genericsGrid');
+  const productsGrid = document.getElementById('productsGrid');
+  const searchInput = document.getElementById('searchInput');
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const totalCount = document.getElementById('totalCount');
+  const toast = document.getElementById('toast');
+  const modal = document.getElementById('modal');
+  const modalImg = document.getElementById('modalImg');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalPath = document.getElementById('modalPath');
+  const modalCopyBtn = document.getElementById('modalCopyBtn');
+
+  totalCount.textContent = products.length + generics.length;
+
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('Copied: ' + text);
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove('copied');
+        }, 1500);
+      }
+    });
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  function openModal(imgSrc, title, path) {
+    modalImg.src = imgSrc;
+    modalTitle.textContent = title;
+    modalPath.textContent = path;
+    modalCopyBtn.onclick = () => copyText(path, modalCopyBtn);
+    modal.classList.add('open');
+  }
+
+  function closeModal() {
+    modal.classList.remove('open');
+  }
+
+  // Render Generic cards
+  generics.forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.category = 'generic ' + g.cat;
+    card.dataset.search = (g.name + ' ' + g.cat + ' ' + g.path + ' ' + g.price).toLowerCase();
+    
+    // Relative path for standalone opening, absolute for server
+    const displayImg = 'products/' + g.file;
+    
+    card.innerHTML = `
+      <div class="card-img-wrap" onclick="openModal('${displayImg}', '${g.name}', '${g.path}')">
+        <span class="badge-id">GENERIC</span>
+        <span class="badge-cat">${g.catLabel}</span>
+        <img class="card-img" src="${displayImg}" alt="${g.name}" onerror="this.src='${g.path}'" />
+      </div>
+      <div class="card-body">
+        <div class="product-name">${g.name}</div>
+        <div class="product-desc">Default icon for ${g.catLabel.toLowerCase()}</div>
+        <div class="price-row">
+          <span class="price-label">Price Range</span>
+          <span class="price-value">₹${g.price}</span>
+        </div>
+        <div class="path-box">
+          <span class="path-code" title="${g.path}">${g.path}</span>
+          <button class="copy-btn" onclick="copyText('${g.path}', this)">Copy Path</button>
+        </div>
+      </div>
+    `;
+    genericsGrid.appendChild(card);
+  });
+
+  // Render Real WhatsApp product cards
+  products.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.category = p.cat;
+    card.dataset.search = (p.name + ' ' + p.file + ' ' + p.cat + ' ' + p.price + ' ' + p.desc).toLowerCase();
+    
+    const excelPath = '/products/rs/' + p.file;
+    const localImg = 'products/rs/' + p.file;
+    
+    card.innerHTML = `
+      <div class="card-img-wrap" onclick="openModal('${localImg}', '${p.name}', '${excelPath}')">
+        <span class="badge-id">#${p.id} • ${p.file.replace('.jpg','')}</span>
+        <span class="badge-cat">${p.catLabel}</span>
+        <img class="card-img" src="${localImg}" alt="${p.name}" onerror="this.src='${excelPath}'" />
+      </div>
+      <div class="card-body">
+        <div class="product-name">${p.name}</div>
+        <div class="product-desc">${p.desc}</div>
+        <div class="price-row">
+          <span class="price-label">Rate List Price</span>
+          <span class="price-value">₹${p.price}</span>
+        </div>
+        <div class="path-box">
+          <span class="path-code" title="${excelPath}">${excelPath}</span>
+          <button class="copy-btn" onclick="copyText('${excelPath}', this)">Copy Path</button>
+        </div>
+      </div>
+    `;
+    productsGrid.appendChild(card);
+  });
+
+  // Search & Filter functionality
+  let currentFilter = 'all';
+
+  function applyFilters() {
+    const q = searchInput.value.toLowerCase().trim();
+    const allCards = document.querySelectorAll('.card');
+
+    let visibleGenerics = 0;
+    let visibleProducts = 0;
+
+    allCards.forEach(card => {
+      const matchCat = (currentFilter === 'all') || card.dataset.category.includes(currentFilter);
+      const matchSearch = !q || card.dataset.search.includes(q);
+
+      if (matchCat && matchSearch) {
+        card.style.display = 'flex';
+        if (card.dataset.category.includes('generic')) {
+          visibleGenerics++;
+        } else {
+          visibleProducts++;
+        }
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    // Hide/show generics section title
+    document.getElementById('genericsSection').style.display = (visibleGenerics > 0) ? 'block' : 'none';
+  }
+
+  searchInput.addEventListener('input', applyFilters);
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      applyFilters();
+    });
+  });
+</script>
 </body>
 </html>

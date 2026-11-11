@@ -1,30 +1,50 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../context/StoreContext'
-import { formatPrice, cx, deliveryDate } from '../lib/utils'
+import { api } from '../lib/api'
+import { formatPrice, cx, deliveryDate, formatPaymentLabel, normalizeOrder } from '../lib/utils'
+import { openOrderInvoice } from '../lib/invoice'
 import { Crumbs } from '../components/Shared'
 import ProductCard from '../components/ProductCard'
 import { PRODUCTS } from '../lib/catalog'
-import { Package, User, MapPin, Heart, LogOut, Trash } from '../components/Icons'
+import { Package, User, MapPin, Heart, LogOut, Trash, Printer, Eye } from '../components/Icons'
 
 const STAGES = ['Placed', 'Packed', 'Shipped', 'Out for delivery', 'Delivered']
 const CANCELLED = 'Cancelled'
-const PAY = { upi: 'UPI', card: 'Card', cod: 'COD' }
 
-// Simulate progress based on order age
 const stageIndex = (o) => {
   const i = STAGES.indexOf(o.status)
-  if (i > 0) return i
-  return Math.min(STAGES.length - 1, Math.floor((Date.now() - o.placedAt) / (1000 * 60 * 60 * 18)))
+  if (i >= 0) return i
+  return 0
 }
 
 export default function Account() {
   const { user, logout, orders, addresses, removeAddress, updateUser, toast, wishlist } = useStore()
   const { tab = 'dashboard' } = useParams()
   const nav = useNavigate()
+  const [serverOrders, setServerOrders] = useState([])
+
+  useEffect(() => {
+    if (!user) return
+    const token = localStorage.getItem('rs.auth_token')
+    if (!token) return
+    api.getOrders()
+      .then((res) => {
+        if (res?.success && Array.isArray(res.data)) {
+          setServerOrders(res.data.map(normalizeOrder))
+        }
+      })
+      .catch(() => {})
+  }, [user])
+
   if (!user) return <Navigate to={`/login?next=/account${tab !== 'dashboard' ? '/' + tab : ''}`} replace />
 
-  const myOrders = orders.filter((o) => !o.email || o.email === user.email)
+  const mergedMap = new Map()
+  orders.map(normalizeOrder).forEach((o) => mergedMap.set(o.id, o))
+  serverOrders.forEach((o) => mergedMap.set(o.id, { ...(mergedMap.get(o.id) || {}), ...o }))
+  const myOrders = Array.from(mergedMap.values())
+    .filter((o) => !o.email || o.email.toLowerCase() === user.email.toLowerCase())
+    .sort((a, b) => (b.placedAt || 0) - (a.placedAt || 0))
   const wishItems = wishlist.map((s) => PRODUCTS.find((p) => p.slug === s)).filter(Boolean)
 
   return (
@@ -104,21 +124,27 @@ function Profile({ user, updateUser, toast }) {
 }
 
 export function OrderCard({ o }) {
+  const { settings, toast } = useStore()
   const idx = stageIndex(o)
   return (
     <div className="order">
       <div className="order__head">
         <div><b>Order</b>#{o.id}</div>
         <div><b>Placed</b>{new Date(o.placedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
-        <div><b>Total</b>{formatPrice(o.total)} · {PAY[o.payment]}</div>
-        <div><b>Deliver to</b>{o.address.name}, {o.address.city}</div>
+        <div>
+          <b>Total</b>{formatPrice(o.total)} · {formatPaymentLabel(o)}
+          {o.paymentStatus === 'Paid' && (
+            <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: '#16a34a', background: '#dcfce7', padding: '1px 6px', borderRadius: 4 }}>Paid</span>
+          )}
+        </div>
+        <div><b>Deliver to</b>{o.address?.name}, {o.address?.city}</div>
         <span className="status" style={o.status === CANCELLED ? { background: 'var(--sale-soft)', color: 'var(--sale)' } : undefined}>{o.status === CANCELLED ? CANCELLED : STAGES[idx]}</span>
       </div>
       <div className="order__items">
         {o.items.map((l) => (
           <div className="mini-line" key={l.key}>
             <Link to={`/product/${l.slug}`}><img src={l.image} alt="" /></Link>
-            <div><b>{l.name}</b><span>{[l.color, l.size?.replace('UK-', 'UK ')].filter(Boolean).join(' · ')} · Qty {l.qty}</span></div>
+            <div><b>{l.name}</b><span>{[l.color, l.size?.replace('UK-', 'UK '), l.fabric].filter(Boolean).join(' · ')} · Qty {l.qty}</span></div>
             <b>{formatPrice(l.price * l.qty)}</b>
           </div>
         ))}
@@ -127,7 +153,7 @@ export function OrderCard({ o }) {
         {STAGES.map((s, i) => <span key={s} className={cx(i <= idx && 'done')}><i />{s}</span>)}
       </div>
       {idx < STAGES.length - 1 && (
-        <div style={{ padding: '0 18px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ padding: '0 18px 12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <p className="small muted">Expected delivery by <b>{o.expectedDelivery || deliveryDate(5)}</b>.</p>
           {o.courier && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', background: '#f8fafc', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--line)', flexWrap: 'wrap' }}>
@@ -147,6 +173,18 @@ export function OrderCard({ o }) {
           )}
         </div>
       )}
+      <div style={{ padding: '10px 18px 14px', borderTop: '1px solid var(--line)', background: '#fafafa', display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <Link to={`/order/${o.id}`} className="btn btn--sm btn--outline">
+          <Eye width={14} height={14} /> Order Details
+        </Link>
+        <button
+          type="button"
+          className="btn btn--sm btn--primary"
+          onClick={() => { if (!openOrderInvoice(o, settings)) toast('Please allow pop-ups to print invoice', { tone: 'error' }) }}
+        >
+          <Printer width={14} height={14} /> Download / Print Invoice
+        </button>
+      </div>
     </div>
   )
 }

@@ -10,12 +10,7 @@
   RewriteRule ^ - [L]
 </IfModule>
 
-# 2. CORS Headers
-<IfModule mod_headers.c>
-  Header always set Access-Control-Allow-Origin "*"
-  Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, PATCH, OPTIONS"
-  Header always set Access-Control-Allow-Headers "Origin, X-Requested-With, Content-Type, Accept, Authorization, x-admin-pin"
-</IfModule>
+# 2. CORS Headers handled dynamically by Express origin allowlist (avoid duplicate wildcard headers)
 
 # 3. Disable Directory Browsing
 Options -Indexes

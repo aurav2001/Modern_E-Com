@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { db } from '../db.js'
+import { requireAdmin } from '../middleware/auth.js'
 
 export const couponRouter = Router()
 
@@ -53,6 +54,34 @@ couponRouter.post('/validate', (req, res) => {
         type: found.type,
       },
     })
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message })
+  }
+})
+
+// PUT /api/coupons - Sync coupons list from Admin (Admin only)
+couponRouter.put('/', requireAdmin, (req, res) => {
+  try {
+    const raw = req.body?.coupons ?? req.body
+    const list = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === 'object'
+        ? Object.entries(raw).map(([code, c]) => ({
+            code: String(code).trim().toUpperCase(),
+            discount: Number(c.discount ?? c.value ?? 0),
+            type: c.type === 'pct' || c.type === 'percent' ? 'percent' : 'flat',
+            minOrder: Number(c.minOrder ?? c.min ?? 0),
+            ...(c.maxDiscount ? { maxDiscount: Number(c.maxDiscount) } : {}),
+            label: c.label || '',
+          }))
+        : null
+
+    if (!list) {
+      return res.status(400).json({ success: false, message: 'Valid coupons array or map required' })
+    }
+
+    db.saveCoupons(list)
+    res.json({ success: true, message: 'Coupons saved', data: list })
   } catch (err) {
     res.status(500).json({ success: false, message: err.message })
   }

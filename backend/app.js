@@ -29,6 +29,396 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// node_modules/dotenv/dist/index.cjs
+var require_dist = __commonJS({
+  "node_modules/dotenv/dist/index.cjs"(exports2, module2) {
+    var S = (e, o) => () => {
+      try {
+        return o || e((o = { exports: {} }).exports, o), o.exports;
+      } catch (t) {
+        throw o = 0, t;
+      }
+    };
+    var j = S((xe, U) => {
+      function G(e) {
+        return typeof e == "string" ? !["false", "0", "no", "off", ""].includes(e.toLowerCase()) : !!e;
+      }
+      function X(e = process.env) {
+        let o = {};
+        for (let t of ["ENCODING", "PATH", "QUIET", "DEBUG", "OVERRIDE", "FAST"]) {
+          let n = e[`DOTENV_${t}`] != null ? e[`DOTENV_${t}`] : e[`DOTENV_CONFIG_${t}`];
+          n != null && (o[t.toLowerCase()] = t === "ENCODING" || t === "PATH" ? n : G(n));
+        }
+        return o;
+      }
+      U.exports = { parseBoolean: G, optionsFromEnv: X };
+    });
+    var N = S((ye, x) => {
+      var Y = require("fs"), k = require("path"), z = require("os"), { URL: Z, fileURLToPath: ee } = require("url"), { parseBoolean: $, optionsFromEnv: B } = j(), te = /(?:^|^)\s*(?:export\s+)?([\w.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)/mg, b = new Uint8Array(256);
+      for (let e = 48; e <= 57; e++) b[e] = 1;
+      for (let e = 65; e <= 90; e++) b[e] = 1;
+      for (let e = 97; e <= 122; e++) b[e] = 1;
+      b[45] = 1;
+      b[46] = 1;
+      b[95] = 1;
+      function re(e) {
+        let o = {}, t = e.toString();
+        t = t.replace(/\r\n?/mg, `
+`);
+        let n;
+        for (; (n = te.exec(t)) != null; ) {
+          let r = n[1], s = n[2] || "";
+          s = s.trim();
+          let i = s[0];
+          s = s.replace(/^(['"`])([\s\S]*)\1$/mg, "$2"), i === '"' && (s = s.replace(/\\n/g, `
+`), s = s.replace(/\\r/g, "\r")), o[r] = s;
+        }
+        return o;
+      }
+      function w(e) {
+        return e <= 32 ? e === 32 || e >= 9 && e <= 13 : e >= 160 && (e === 160 || e === 5760 || e >= 8192 && e <= 8202 || e === 8232 || e === 8233 || e === 8239 || e === 8287 || e === 12288 || e === 65279);
+      }
+      function O(e) {
+        return e === 10 || e === 8232 || e === 8233;
+      }
+      function oe(e) {
+        let o = {}, t = typeof e == "string" ? e : e.toString();
+        t.indexOf("\r") !== -1 && (t = t.replace(/\r\n?/g, `
+`));
+        let n = t.length, r = 0;
+        for (; r < n; ) {
+          let s = t.charCodeAt(r);
+          for (; r < n && w(s); ) r++, s = t.charCodeAt(r);
+          if (r >= n) break;
+          if (s === 35) {
+            for (; r < n && !O(t.charCodeAt(r)); ) r++;
+            continue;
+          }
+          let i = -1;
+          if (s === 101 && r + 6 < n && t.charCodeAt(r + 1) === 120 && t.charCodeAt(r + 2) === 112 && t.charCodeAt(r + 3) === 111 && t.charCodeAt(r + 4) === 114 && t.charCodeAt(r + 5) === 116) {
+            let v = t.charCodeAt(r + 6);
+            if (w(v)) {
+              let u = r + 7;
+              for (; u < n && w(t.charCodeAt(u)); ) u++;
+              b[t.charCodeAt(u)] && (i = r + 6, r = u);
+            } else s = t.charCodeAt(r);
+          }
+          let l = r, d = 0;
+          for (; r < n && (d = t.charCodeAt(r), b[d]); ) r++;
+          if (r === l) {
+            for (; r < n && !O(t.charCodeAt(r)); ) r++;
+            continue;
+          }
+          let p = t.slice(l, r), f = r;
+          if (r >= n && (d = 0), w(d)) do
+            r++, d = r < n ? t.charCodeAt(r) : 0;
+          while (w(d));
+          if (d === 61) r++;
+          else if (d === 58 && r === f && r + 1 < n && w(t.charCodeAt(r + 1))) r += 2;
+          else {
+            for (r = i === -1 ? f : i; r < n && !O(t.charCodeAt(r)); ) r++;
+            continue;
+          }
+          let c = r, a = r;
+          for (; a < n && w(t.charCodeAt(a)); ) a++;
+          let g = t.charCodeAt(a), h, y = false;
+          if (g === 39 || g === 34 || g === 96) {
+            let v = t[a], u = t.indexOf(v, a + 1), m = -1, C = -1;
+            for (; u !== -1; ) {
+              let q = t.charCodeAt(u - 1) === 92, E = u + 1;
+              for (; E < n && !O(t.charCodeAt(E)) && w(t.charCodeAt(E)); ) E++;
+              if ((E === n || O(t.charCodeAt(E)) || t.charCodeAt(E) === 35) && (m = u, C = E), !q) break;
+              u = t.indexOf(v, u + 1);
+            }
+            if (m !== -1) {
+              if (h = t.slice(a + 1, m), r = C, t.charCodeAt(r) === 35) for (; r < n && !O(t.charCodeAt(r)); ) r++;
+              y = true;
+            }
+          }
+          if (!y) {
+            let v = t.indexOf(`
+`, c);
+            v === -1 && (v = n);
+            let u;
+            if (n < 4096) u = t.indexOf("#", c), (u === -1 || u > v) && (u = v);
+            else for (u = c; u < v && t.charCodeAt(u) !== 35; ) u++;
+            let m = c, C = u;
+            for (; m < C && w(t.charCodeAt(m)); ) m++;
+            for (; C > m && w(t.charCodeAt(C - 1)); ) C--;
+            let q = t.charCodeAt(m);
+            if (C - m >= 2 && (q === 39 || q === 34 || q === 96) && t.charCodeAt(C - 1) === q ? h = t.slice(m + 1, C - 1) : h = t.slice(m, C), r = u, u < v) for (; r < n && !O(t.charCodeAt(r)); ) r++;
+          }
+          g === 34 && (y || a < r) && h.indexOf("\\") !== -1 && (h = h.replace(/\\n/g, `
+`).replace(/\\r/g, "\r")), o[p] = h;
+        }
+        return o;
+      }
+      function ne(e, o) {
+        return o && $(o.fast) ? oe(e) : re(e);
+      }
+      function T(e) {
+        console.log(`\u2506 ${e}`);
+      }
+      function se(e) {
+        console.error(`\u25C7 ${e}`);
+      }
+      function V(e) {
+        return e[0] === "~" ? k.join(z.homedir(), e.slice(1)) : e;
+      }
+      function ie(e = {}) {
+        return { ...B(), ...e };
+      }
+      function ce(e) {
+        e = ie(e);
+        let o = k.resolve(process.cwd(), ".env"), t = "utf8", n = process.env;
+        e && e.processEnv != null && (n = e.processEnv);
+        let r = $(e && e.debug);
+        e && e.encoding ? t = e.encoding : r && T("no encoding is specified (UTF-8 is used by default)");
+        let s = [o];
+        if (e && e.path) if (!Array.isArray(e.path)) s = [V(e.path)];
+        else {
+          s = [];
+          for (let c of e.path) s.push(V(c));
+        }
+        let i, l = {}, d = { fast: e.fast };
+        for (let c of s) try {
+          let a = A.parse(Y.readFileSync(c, { encoding: t }), d);
+          A.populate(l, a, e);
+        } catch (a) {
+          r && T(`failed to load ${c} ${a.message}`), i = a;
+        }
+        let p = A.populate(n, l, e), f = $(Object.prototype.hasOwnProperty.call(e, "quiet") ? e.quiet : B(n).quiet);
+        if (r || !f) {
+          let c = Object.keys(p).length, a = [];
+          for (let g of s) try {
+            let h = k.relative(process.cwd(), g instanceof Z ? ee(g) : g);
+            a.push(h);
+          } catch (h) {
+            r && T(`failed to load ${g} ${h.message}`), i = h;
+          }
+          se(`injected env (${c}) from ${a.join(",")}`);
+        }
+        return i ? { parsed: l, error: i } : { parsed: l };
+      }
+      function ae(e) {
+        return A.configDotenv(e);
+      }
+      function le(e, o, t = {}) {
+        let n = $(t && t.debug), r = $(t && t.override), s = {};
+        if (e === null || typeof e != "object" || o === null || typeof o != "object") {
+          let i = new Error("OBJECT_REQUIRED: Please check the processEnv argument being passed to populate");
+          throw i.code = "OBJECT_REQUIRED", i;
+        }
+        for (let i of Object.keys(o)) Object.prototype.hasOwnProperty.call(e, i) ? (r === true && (e[i] = o[i], s[i] = o[i]), n && T(r === true ? `"${i}" is already defined and WAS overwritten` : `"${i}" is already defined and was NOT overwritten`)) : (e[i] = o[i], s[i] = o[i]);
+        return s;
+      }
+      var A = { configDotenv: ce, config: ae, parse: ne, populate: le };
+      x.exports.configDotenv = A.configDotenv;
+      x.exports.config = A.config;
+      x.exports.parse = A.parse;
+      x.exports.populate = A.populate;
+      x.exports = A;
+    });
+    var M = S((Te, W) => {
+      var _ = require("child_process"), fe = require("fs"), L = require("path");
+      function ue(e) {
+        let o = ['"'], t = 0;
+        for (let n of e) {
+          if (n === "\\") {
+            t++;
+            continue;
+          }
+          n === '"' ? o.push("\\".repeat(t * 2 + 1), '"') : o.push("\\".repeat(t), n), t = 0;
+        }
+        return o.push("\\".repeat(t * 2), '"'), o.join("");
+      }
+      function H(e, o = 1) {
+        for (let t = 0; t < o; t++) {
+          let n = [];
+          for (let r of e) {
+            let s = r.charCodeAt(0), i = s >= 48 && s <= 57 || s >= 65 && s <= 90 || s >= 97 && s <= 122, l = "\\/:._-".includes(r);
+            !i && !l && s < 128 && n.push("^"), n.push(r);
+          }
+          e = n.join("");
+        }
+        return e;
+      }
+      function P(e, o) {
+        let t = Object.keys(e).reverse().find((n) => n.toUpperCase() === o);
+        return t === void 0 ? void 0 : e[t];
+      }
+      function de(e, o, t) {
+        let n = (P(o, "PATHEXT") || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean), s = n.some((l) => e.toLowerCase().endsWith(l.toLowerCase())) ? ["", ...n] : [...n, ""], i = /[\\/]/.test(e) ? [t] : [t, ...(P(o, "PATH") || "").split(";")];
+        for (let l of i) for (let d of s) {
+          let p = L.resolve(t, l.replace(/^"|"$/g, ""), e + d);
+          try {
+            if (fe.statSync(p).isFile()) return p;
+          } catch {
+          }
+        }
+      }
+      function pe(e, o, t) {
+        if (process.platform !== "win32") return _.spawn(e, o, t);
+        let n = t.env || process.env, r = de(e, n, t.cwd || process.cwd());
+        if (r && /\.(?:exe|com)$/i.test(r)) return _.spawn(r, o, t);
+        let s = /\.(?:bat|cmd)$/i.test(r || e), i = [H(L.normalize(r || e))];
+        for (let d of o) i.push(H(ue(d), s ? 2 : 1));
+        let l = i.join(" ");
+        return _.spawn(P(n, "COMSPEC") || "cmd.exe", ["/d", "/v:off", "/s", "/c", `"${l}"`], { ...t, windowsVerbatimArguments: true });
+      }
+      W.exports = pe;
+    });
+    var K = S(($e, F) => {
+      var he = require("fs"), ge = require("os"), Q = require("path"), me = require("child_process"), ve = M(), R = N(), { optionsFromEnv: Ce } = j();
+      function D() {
+        console.log(["Usage: dotenv run [--help] [-q|--quiet] [--debug] [--override] [--fast] [-f|--file <paths>] [--] <command> [args...]", "", "Run a command with environment variables from a .env file.", "Place dotenv options before the command; all following arguments go to the command.", "", "Options:", "  -f, --file <paths>  .env paths, comma-separated or repeated (default: .env)", "  -q, --quiet suppress the injected env message", "  --debug     enable debug logging", "  --override  override existing environment variables", "  --fast      use the faster character-scanner parser", "", "Environment variables (DOTENV_CONFIG_* names remain as fallbacks):", "  DOTENV_PATH, DOTENV_ENCODING, DOTENV_QUIET,", "  DOTENV_DEBUG, DOTENV_OVERRIDE,", "  DOTENV_FAST"].join(`
+`));
+      }
+      function we(e) {
+        let o = [], t = false, n, r, s, i, l = -1;
+        for (let p = 0; p < e.length; p++) {
+          let f = e[p];
+          if (f === "--") {
+            l = p + 1;
+            break;
+          }
+          if (f === "--help" || f === "-h") return { help: true };
+          if (f === "--quiet" || f === "-q") {
+            n = true;
+            continue;
+          }
+          if (f === "--debug") {
+            r = true;
+            continue;
+          }
+          if (f === "--override") {
+            s = true;
+            continue;
+          }
+          if (f === "--fast") {
+            i = true;
+            continue;
+          }
+          if (f === "-f" || f === "--file" || f.startsWith("-f=") || f.startsWith("--file=")) {
+            let c = f.indexOf("="), a = c === -1 ? f : f.slice(0, c), g = c === -1 ? e[++p] : f.slice(c + 1);
+            if (!g || g === "--") return { error: `${a} requires a path` };
+            let h = g.split(",").map((y) => y.trim()).filter(Boolean);
+            if (h.length === 0) return { error: `${a} requires a path` };
+            o.push(...h), t = true;
+            continue;
+          }
+          if (f.startsWith("-")) return { error: `unknown option: ${f}` };
+          l = p;
+          break;
+        }
+        let d = l === -1 ? [] : e.slice(l);
+        return { paths: o, pathSet: t, quiet: n, debug: r, override: s, fast: i, command: d };
+      }
+      function Ae(e) {
+        return e[0] === "~" ? Q.join(ge.homedir(), e.slice(1)) : e;
+      }
+      function Ee(e) {
+        let o = Ce(), t = { encoding: o.encoding || "utf8", quiet: o.quiet === true, debug: o.debug === true, override: o.override === true, fast: o.fast === true, paths: [".env"], defaultPath: true };
+        return o.path != null && (t.paths = [o.path], t.defaultPath = false), e.pathSet && (t.paths = e.paths, t.defaultPath = false), e.quiet != null && (t.quiet = e.quiet), e.debug != null && (t.debug = e.debug), e.override != null && (t.override = e.override), e.fast != null && (t.fast = e.fast), t;
+      }
+      function be(e) {
+        let o = {}, t = [], n = { override: e.override, debug: e.debug };
+        for (let s of e.paths) {
+          let i = Q.resolve(process.cwd(), Ae(s));
+          try {
+            let l = R.parse(he.readFileSync(i, { encoding: e.encoding }), { fast: e.fast });
+            R.populate(o, l, n), t.push(s);
+          } catch (l) {
+            if (e.debug && console.log(`\u2506 failed to load ${s} ${l.message}`), !(e.defaultPath && l.code === "ENOENT")) throw l;
+          }
+        }
+        return { injected: R.populate(process.env, o, n), loadedPaths: t };
+      }
+      function J(e) {
+        let o = e[0];
+        if (o === "--help" || o === "-h") {
+          D();
+          return;
+        }
+        if (o !== "run") {
+          D(), process.exitCode = 1;
+          return;
+        }
+        let t = we(e.slice(1));
+        if (t.help) {
+          D();
+          return;
+        }
+        if (t.error) {
+          console.error(`dotenv: ${t.error}`), D(), process.exitCode = 1;
+          return;
+        }
+        if (t.command.length === 0) {
+          D(), process.exitCode = 1;
+          return;
+        }
+        let n = Ee(t);
+        try {
+          let c = be(n);
+          if (!n.quiet) {
+            let a = `\u25C7 injected env (${Object.keys(c.injected).length})`;
+            c.loadedPaths.length > 0 && (a += ` from ${c.loadedPaths.join(", ")}`), console.error(a);
+          }
+        } catch (c) {
+          console.error(`dotenv: ${c.message}`), process.exitCode = 1;
+          return;
+        }
+        let r = !!process.stdin.isTTY, s = process.platform !== "win32" && !r, i = ve(t.command[0], t.command.slice(1), { stdio: "inherit", detached: s }), l = /* @__PURE__ */ new Map(), d = 0;
+        function p(c) {
+          if (!(!i.pid || i.exitCode !== null || i.signalCode !== null)) {
+            if (process.platform === "win32") {
+              me.spawnSync("taskkill", ["/pid", String(i.pid), "/T", "/F"], { stdio: "ignore" });
+              return;
+            }
+            try {
+              process.kill(s ? -i.pid : i.pid, c);
+            } catch (a) {
+              if (a.code !== "ESRCH") throw a;
+            }
+          }
+        }
+        function f() {
+          for (let [c, a] of l) process.removeListener(c, a);
+        }
+        for (let c of ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"]) {
+          let a = () => {
+            if (c === "SIGINT") {
+              if (d++, r && process.platform !== "win32" && d === 1) return;
+              if (d > 1) {
+                p(d === 2 ? "SIGTERM" : "SIGKILL");
+                return;
+              }
+            }
+            p(c);
+          };
+          l.set(c, a), process.on(c, a);
+        }
+        i.on("error", function(c) {
+          f(), console.error(`dotenv: ${c.message}`), process.exitCode = 1;
+        }), i.on("exit", function(c, a) {
+          f(), typeof c == "number" ? process.exit(c) : (setInterval(() => {
+          }, 1e3), process.kill(process.pid, a));
+        });
+      }
+      F.exports = J;
+      require.main === F && J(process.argv.slice(2));
+    });
+    var I = N();
+    var Oe = K();
+    module2.exports = I;
+    module2.exports.config = I.config;
+    module2.exports.configDotenv = I.configDotenv;
+    module2.exports.parse = I.parse;
+    module2.exports.populate = I.populate;
+    require.main === module2 && Oe(process.argv.slice(2));
+  }
+});
+
 // node_modules/ms/index.js
 var require_ms = __commonJS({
   "node_modules/ms/index.js"(exports2, module2) {
@@ -5633,7 +6023,7 @@ var require_on_finished = __commonJS({
 });
 
 // node_modules/type-is/node_modules/content-type/dist/index.js
-var require_dist = __commonJS({
+var require_dist2 = __commonJS({
   "node_modules/type-is/node_modules/content-type/dist/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
@@ -15227,11 +15617,11 @@ var require_mime_types = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path7) {
-      if (!path7 || typeof path7 !== "string") {
+    function lookup(path8) {
+      if (!path8 || typeof path8 !== "string") {
         return false;
       }
-      var extension2 = extname("x." + path7).toLowerCase().slice(1);
+      var extension2 = extname("x." + path8).toLowerCase().slice(1);
       if (!extension2) {
         return false;
       }
@@ -15344,7 +15734,7 @@ var require_media_typer = __commonJS({
 var require_type_is = __commonJS({
   "node_modules/type-is/index.js"(exports2, module2) {
     "use strict";
-    var contentType = require_dist();
+    var contentType = require_dist2();
     var mime = require_mime_types();
     var typer = require_media_typer();
     module2.exports = typeofrequest;
@@ -15432,7 +15822,7 @@ var require_type_is = __commonJS({
 });
 
 // node_modules/body-parser/node_modules/content-type/dist/index.js
-var require_dist2 = __commonJS({
+var require_dist3 = __commonJS({
   "node_modules/body-parser/node_modules/content-type/dist/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
@@ -15575,7 +15965,7 @@ var require_utils = __commonJS({
   "node_modules/body-parser/lib/utils.js"(exports2, module2) {
     "use strict";
     var bytes = require_bytes();
-    var contentType = require_dist2();
+    var contentType = require_dist3();
     var typeis = require_type_is();
     module2.exports = {
       getCharset,
@@ -18912,13 +19302,13 @@ var require_view = __commonJS({
   "node_modules/express/lib/view.js"(exports2, module2) {
     "use strict";
     var debug = require_src()("express:view");
-    var path7 = require("node:path");
+    var path8 = require("node:path");
     var fs7 = require("node:fs");
-    var dirname = path7.dirname;
-    var basename = path7.basename;
-    var extname = path7.extname;
-    var join = path7.join;
-    var resolve3 = path7.resolve;
+    var dirname = path8.dirname;
+    var basename = path8.basename;
+    var extname = path8.extname;
+    var join = path8.join;
+    var resolve3 = path8.resolve;
     module2.exports = View;
     function View(name2, options) {
       var opts = options || {};
@@ -18947,17 +19337,17 @@ var require_view = __commonJS({
       this.path = this.lookup(fileName);
     }
     View.prototype.lookup = function lookup(name2) {
-      var path8;
+      var path9;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name2);
-      for (var i = 0; i < roots.length && !path8; i++) {
+      for (var i = 0; i < roots.length && !path9; i++) {
         var root = roots[i];
         var loc = resolve3(root, name2);
         var dir = dirname(loc);
         var file = basename(loc);
-        path8 = this.resolve(dir, file);
+        path9 = this.resolve(dir, file);
       }
-      return path8;
+      return path9;
     };
     View.prototype.render = function render(options, callback) {
       var sync = true;
@@ -18979,21 +19369,21 @@ var require_view = __commonJS({
     };
     View.prototype.resolve = function resolve4(dir, file) {
       var ext = this.ext;
-      var path8 = join(dir, file);
-      var stat = tryStat(path8);
+      var path9 = join(dir, file);
+      var stat = tryStat(path9);
       if (stat && stat.isFile()) {
-        return path8;
+        return path9;
       }
-      path8 = join(dir, basename(file, ext), "index" + ext);
-      stat = tryStat(path8);
+      path9 = join(dir, basename(file, ext), "index" + ext);
+      stat = tryStat(path9);
       if (stat && stat.isFile()) {
-        return path8;
+        return path9;
       }
     };
-    function tryStat(path8) {
-      debug('stat "%s"', path8);
+    function tryStat(path9) {
+      debug('stat "%s"', path9);
       try {
-        return fs7.statSync(path8);
+        return fs7.statSync(path9);
       } catch (e) {
         return void 0;
       }
@@ -19110,14 +19500,14 @@ var require_etag = __commonJS({
   "node_modules/etag/index.js"(exports2, module2) {
     "use strict";
     module2.exports = etag;
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     var Stats = require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash2 = crypto10.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash2 = crypto12.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash2 + '"';
     }
@@ -20204,7 +20594,7 @@ var require_is_promise = __commonJS({
 });
 
 // node_modules/path-to-regexp/dist/index.js
-var require_dist3 = __commonJS({
+var require_dist4 = __commonJS({
   "node_modules/path-to-regexp/dist/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
@@ -20249,15 +20639,15 @@ var require_dist3 = __commonJS({
       let index = 0;
       function consumeUntil(end) {
         const output = [];
-        let path7 = "";
+        let path8 = "";
         function writePath() {
-          if (!path7)
+          if (!path8)
             return;
           output.push({
             type: "text",
-            value: encodePath(path7)
+            value: encodePath(path8)
           });
-          path7 = "";
+          path8 = "";
         }
         while (index < chars.length) {
           const value = chars[index++];
@@ -20269,7 +20659,7 @@ var require_dist3 = __commonJS({
             if (index === chars.length) {
               throw new PathError(`Unexpected end after \\ at index ${index}`, str);
             }
-            path7 += chars[index++];
+            path8 += chars[index++];
             continue;
           }
           if (value === ":" || value === "*") {
@@ -20313,7 +20703,7 @@ var require_dist3 = __commonJS({
           if (value === "}" || value === "(" || value === ")" || value === "[" || value === "]" || value === "+" || value === "?" || value === "!") {
             throw new PathError(`Unexpected ${value} at index ${index - 1}`, str);
           }
-          path7 += value;
+          path8 += value;
         }
         if (end) {
           throw new PathError(`Unexpected end at index ${index}, expected ${end}`, str);
@@ -20323,17 +20713,17 @@ var require_dist3 = __commonJS({
       }
       return new TokenData(consumeUntil(""), str);
     }
-    function compile(path7, options = {}) {
+    function compile(path8, options = {}) {
       const { encode: encode4 = encodeURIComponent, delimiter: delimiter2 = DEFAULT_DELIMITER } = options;
-      const data = typeof path7 === "object" ? path7 : parse2(path7, options);
+      const data = typeof path8 === "object" ? path8 : parse2(path8, options);
       const fn = tokensToFunction(data.tokens, delimiter2, encode4);
-      return function path8(params = {}) {
+      return function path9(params = {}) {
         const missing = [];
-        const path9 = fn(params, missing);
+        const path10 = fn(params, missing);
         if (missing.length) {
           throw new TypeError(`Missing parameters: ${missing.join(", ")}`);
         }
-        return path9;
+        return path10;
       };
     }
     function tokensToFunction(tokens, delimiter2, encode4) {
@@ -20395,9 +20785,9 @@ var require_dist3 = __commonJS({
         return encodeValue(value);
       };
     }
-    function match(path7, options = {}) {
+    function match(path8, options = {}) {
       const { decode: decode2 = decodeURIComponent, delimiter: delimiter2 = DEFAULT_DELIMITER } = options;
-      const { regexp, keys } = pathToRegexp(path7, options);
+      const { regexp, keys } = pathToRegexp(path8, options);
       const decoders = keys.map((key) => {
         if (decode2 === false)
           return NOOP_VALUE;
@@ -20409,7 +20799,7 @@ var require_dist3 = __commonJS({
         const m = regexp.exec(input);
         if (!m)
           return false;
-        const path8 = m[0];
+        const path9 = m[0];
         const params = /* @__PURE__ */ Object.create(null);
         for (let i = 1; i < m.length; i++) {
           if (m[i] === void 0)
@@ -20418,21 +20808,21 @@ var require_dist3 = __commonJS({
           const decoder = decoders[i - 1];
           params[key.name] = decoder(m[i]);
         }
-        return { path: path8, params };
+        return { path: path9, params };
       };
     }
-    function pathToRegexp(path7, options = {}) {
+    function pathToRegexp(path8, options = {}) {
       const { delimiter: delimiter2 = DEFAULT_DELIMITER, end = true, sensitive = false, trailing = true } = options;
       const keys = [];
       let source = "";
       let combinations = 0;
-      function process2(path8) {
-        if (Array.isArray(path8)) {
-          for (const p of path8)
+      function process2(path9) {
+        if (Array.isArray(path9)) {
+          for (const p of path9)
             process2(p);
           return;
         }
-        const data = typeof path8 === "object" ? path8 : parse2(path8, options);
+        const data = typeof path9 === "object" ? path9 : parse2(path9, options);
         flatten(data.tokens, 0, [], (tokens) => {
           if (combinations >= 256) {
             throw new PathError("Too many path combinations", data.originalPath);
@@ -20443,7 +20833,7 @@ var require_dist3 = __commonJS({
           combinations++;
         });
       }
-      process2(path7);
+      process2(path8);
       let pattern = `^(?:${source})`;
       if (trailing)
         pattern += "(?:" + escape2(delimiter2) + "$)?";
@@ -20577,24 +20967,24 @@ var require_layer = __commonJS({
   "node_modules/router/lib/layer.js"(exports2, module2) {
     "use strict";
     var isPromise = require_is_promise();
-    var pathRegexp = require_dist3();
+    var pathRegexp = require_dist4();
     var debug = require_src()("router:layer");
     var deprecate = require_depd()("router");
     var TRAILING_SLASH_REGEXP = /\/+$/;
     var MATCHING_GROUP_REGEXP = /\((?:\?<(.*?)>)?(?!\?)/g;
     module2.exports = Layer;
-    function Layer(path7, options, fn) {
+    function Layer(path8, options, fn) {
       if (!(this instanceof Layer)) {
-        return new Layer(path7, options, fn);
+        return new Layer(path8, options, fn);
       }
-      debug("new %o", path7);
+      debug("new %o", path8);
       const opts = options || {};
       this.handle = fn;
       this.keys = [];
       this.name = fn.name || "<anonymous>";
       this.params = void 0;
       this.path = void 0;
-      this.slash = path7 === "/" && opts.end === false;
+      this.slash = path8 === "/" && opts.end === false;
       function matcher(_path) {
         if (_path instanceof RegExp) {
           const keys = [];
@@ -20633,7 +21023,7 @@ var require_layer = __commonJS({
           decode: decodeParam
         });
       }
-      this.matchers = Array.isArray(path7) ? path7.map(matcher) : [matcher(path7)];
+      this.matchers = Array.isArray(path8) ? path8.map(matcher) : [matcher(path8)];
     }
     Layer.prototype.handleError = function handleError(error2, req, res, next) {
       const fn = this.handle;
@@ -20673,9 +21063,9 @@ var require_layer = __commonJS({
         next(err);
       }
     };
-    Layer.prototype.match = function match(path7) {
+    Layer.prototype.match = function match(path8) {
       let match2;
-      if (path7 != null) {
+      if (path8 != null) {
         if (this.slash) {
           this.params = {};
           this.path = "";
@@ -20683,7 +21073,7 @@ var require_layer = __commonJS({
         }
         let i = 0;
         while (!match2 && i < this.matchers.length) {
-          match2 = this.matchers[i](path7);
+          match2 = this.matchers[i](path8);
           i++;
         }
       }
@@ -20711,13 +21101,13 @@ var require_layer = __commonJS({
         throw err;
       }
     }
-    function loosen(path7) {
-      if (path7 instanceof RegExp || path7 === "/") {
-        return path7;
+    function loosen(path8) {
+      if (path8 instanceof RegExp || path8 === "/") {
+        return path8;
       }
-      return Array.isArray(path7) ? path7.map(function(p) {
+      return Array.isArray(path8) ? path8.map(function(p) {
         return loosen(p);
-      }) : String(path7).replace(TRAILING_SLASH_REGEXP, "");
+      }) : String(path8).replace(TRAILING_SLASH_REGEXP, "");
     }
   }
 });
@@ -20733,9 +21123,9 @@ var require_route = __commonJS({
     var flatten = Array.prototype.flat;
     var methods = METHODS.map((method) => method.toLowerCase());
     module2.exports = Route;
-    function Route(path7) {
-      debug("new %o", path7);
-      this.path = path7;
+    function Route(path8) {
+      debug("new %o", path8);
+      this.path = path8;
       this.stack = [];
       this.methods = /* @__PURE__ */ Object.create(null);
     }
@@ -20943,8 +21333,8 @@ var require_router = __commonJS({
         if (++sync > 100) {
           return setImmediate(next, err);
         }
-        const path7 = getPathname(req);
-        if (path7 == null) {
+        const path8 = getPathname(req);
+        if (path8 == null) {
           return done(layerError);
         }
         let layer;
@@ -20952,7 +21342,7 @@ var require_router = __commonJS({
         let route;
         while (match !== true && idx < stack.length) {
           layer = stack[idx++];
-          match = matchLayer(layer, path7);
+          match = matchLayer(layer, path8);
           route = layer.route;
           if (typeof match !== "boolean") {
             layerError = layerError || match;
@@ -20990,18 +21380,18 @@ var require_router = __commonJS({
           } else if (route) {
             layer.handleRequest(req, res, next);
           } else {
-            trimPrefix(layer, layerError, layerPath, path7);
+            trimPrefix(layer, layerError, layerPath, path8);
           }
           sync = 0;
         });
       }
-      function trimPrefix(layer, layerError, layerPath, path7) {
+      function trimPrefix(layer, layerError, layerPath, path8) {
         if (layerPath.length !== 0) {
-          if (layerPath !== path7.substring(0, layerPath.length)) {
+          if (layerPath !== path8.substring(0, layerPath.length)) {
             next(layerError);
             return;
           }
-          const c = path7[layerPath.length];
+          const c = path8[layerPath.length];
           if (c && c !== "/") {
             next(layerError);
             return;
@@ -21025,7 +21415,7 @@ var require_router = __commonJS({
     };
     Router10.prototype.use = function use(handler) {
       let offset = 0;
-      let path7 = "/";
+      let path8 = "/";
       if (typeof handler !== "function") {
         let arg = handler;
         while (Array.isArray(arg) && arg.length !== 0) {
@@ -21033,7 +21423,7 @@ var require_router = __commonJS({
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path7 = handler;
+          path8 = handler;
         }
       }
       const callbacks = flatten.call(slice.call(arguments, offset), Infinity);
@@ -21045,8 +21435,8 @@ var require_router = __commonJS({
         if (typeof fn !== "function") {
           throw new TypeError("argument handler must be a function");
         }
-        debug("use %o %s", path7, fn.name || "<anonymous>");
-        const layer = new Layer(path7, {
+        debug("use %o %s", path8, fn.name || "<anonymous>");
+        const layer = new Layer(path8, {
           sensitive: this.caseSensitive,
           strict: false,
           end: false
@@ -21056,9 +21446,9 @@ var require_router = __commonJS({
       }
       return this;
     };
-    Router10.prototype.route = function route(path7) {
-      const route2 = new Route(path7);
-      const layer = new Layer(path7, {
+    Router10.prototype.route = function route(path8) {
+      const route2 = new Route(path8);
+      const layer = new Layer(path8, {
         sensitive: this.caseSensitive,
         strict: this.strict,
         end: true
@@ -21071,8 +21461,8 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      Router10.prototype[method] = function(path7) {
-        const route = this.route(path7);
+      Router10.prototype[method] = function(path8) {
+        const route = this.route(path8);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
@@ -21101,9 +21491,9 @@ var require_router = __commonJS({
       const fqdnIndex = url.substring(0, pathLength).indexOf("://");
       return fqdnIndex !== -1 ? url.substring(0, url.indexOf("/", 3 + fqdnIndex)) : void 0;
     }
-    function matchLayer(layer, path7) {
+    function matchLayer(layer, path8) {
       try {
-        return layer.match(path7);
+        return layer.match(path8);
       } catch (err) {
         return err;
       }
@@ -21331,7 +21721,7 @@ var require_application = __commonJS({
     };
     app2.use = function use(fn) {
       var offset = 0;
-      var path7 = "/";
+      var path8 = "/";
       if (typeof fn !== "function") {
         var arg = fn;
         while (Array.isArray(arg) && arg.length !== 0) {
@@ -21339,7 +21729,7 @@ var require_application = __commonJS({
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path7 = fn;
+          path8 = fn;
         }
       }
       var fns = flatten.call(slice.call(arguments, offset), Infinity);
@@ -21349,12 +21739,12 @@ var require_application = __commonJS({
       var router = this.router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router.use(path7, fn2);
+          return router.use(path8, fn2);
         }
-        debug(".use app under %s", path7);
-        fn2.mountpath = path7;
+        debug(".use app under %s", path8);
+        fn2.mountpath = path8;
         fn2.parent = this;
-        router.use(path7, function mounted_app(req, res, next) {
+        router.use(path8, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             Object.setPrototypeOf(req, orig.request);
@@ -21366,8 +21756,8 @@ var require_application = __commonJS({
       }, this);
       return this;
     };
-    app2.route = function route(path7) {
-      return this.router.route(path7);
+    app2.route = function route(path8) {
+      return this.router.route(path8);
     };
     app2.engine = function engine(ext, fn) {
       if (typeof fn !== "function") {
@@ -21410,7 +21800,7 @@ var require_application = __commonJS({
       }
       return this;
     };
-    app2.path = function path7() {
+    app2.path = function path8() {
       return this.parent ? this.parent.path() + this.mountpath : "";
     };
     app2.enabled = function enabled(setting) {
@@ -21426,17 +21816,17 @@ var require_application = __commonJS({
       return this.set(setting, false);
     };
     methods.forEach(function(method) {
-      app2[method] = function(path7) {
+      app2[method] = function(path8) {
         if (method === "get" && arguments.length === 1) {
-          return this.set(path7);
+          return this.set(path8);
         }
-        var route = this.route(path7);
+        var route = this.route(path8);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
     });
-    app2.all = function all(path7) {
-      var route = this.route(path7);
+    app2.all = function all(path8) {
+      var route = this.route(path8);
       var args = slice.call(arguments, 1);
       for (var i = 0; i < methods.length; i++) {
         route[methods[i]].apply(route, args);
@@ -21502,7 +21892,7 @@ var require_application = __commonJS({
 });
 
 // node_modules/negotiator/node_modules/content-type/dist/index.js
-var require_dist4 = __commonJS({
+var require_dist5 = __commonJS({
   "node_modules/negotiator/node_modules/content-type/dist/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
@@ -21644,7 +22034,7 @@ var require_dist4 = __commonJS({
 var require_accept = __commonJS({
   "node_modules/negotiator/lib/accept.js"(exports2, module2) {
     "use strict";
-    var contentType = require_dist4();
+    var contentType = require_dist5();
     module2.exports = parseAccept;
     function parseAccept(header) {
       var values = [];
@@ -21844,7 +22234,7 @@ var require_encoding = __commonJS({
 var require_language = __commonJS({
   "node_modules/negotiator/lib/language.js"(exports2, module2) {
     "use strict";
-    var contentType = require_dist4();
+    var contentType = require_dist5();
     var parseAccept = require_accept();
     module2.exports = preferredLanguages;
     module2.exports.preferredLanguages = preferredLanguages;
@@ -21928,7 +22318,7 @@ var require_language = __commonJS({
 var require_mediaType = __commonJS({
   "node_modules/negotiator/lib/mediaType.js"(exports2, module2) {
     "use strict";
-    var contentType = require_dist4();
+    var contentType = require_dist5();
     var parseAcceptHeader = require_accept();
     module2.exports = preferredMediaTypes;
     module2.exports.preferredMediaTypes = preferredMediaTypes;
@@ -22421,7 +22811,7 @@ var require_request = __commonJS({
       var subdomains2 = !isIP(hostname) ? hostname.split(".").reverse() : [hostname];
       return subdomains2.slice(offset);
     });
-    defineGetter(req, "path", function path7() {
+    defineGetter(req, "path", function path8() {
       return parse2(this).pathname;
     });
     defineGetter(req, "host", function host() {
@@ -22632,8 +23022,8 @@ var require_content_disposition = __commonJS({
       this.type = type;
       this.parameters = parameters;
     }
-    function basename(path7) {
-      const normalized2 = path7.replaceAll("\\", "/");
+    function basename(path8) {
+      const normalized2 = path8.replaceAll("\\", "/");
       let end = normalized2.length;
       while (end > 0 && normalized2[end - 1] === "/") {
         end--;
@@ -22683,17 +23073,17 @@ var require_content_disposition = __commonJS({
 // node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "node_modules/cookie-signature/index.js"(exports2) {
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     exports2.sign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto10.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto12.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports2.unsign = function(input, secret) {
       if ("string" != typeof input) throw new TypeError("Signed cookie string must be provided.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
       var tentativeValue = input.slice(0, input.lastIndexOf(".")), expectedInput = exports2.sign(tentativeValue, secret), expectedBuffer = Buffer.from(expectedInput), inputBuffer = Buffer.from(input);
-      return expectedBuffer.length === inputBuffer.length && crypto10.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
+      return expectedBuffer.length === inputBuffer.length && crypto12.timingSafeEqual(expectedBuffer, inputBuffer) ? tentativeValue : false;
     };
   }
 });
@@ -22879,27 +23269,27 @@ var require_send = __commonJS({
     var ms = require_ms();
     var onFinished = require_on_finished();
     var parseRange = require_range_parser();
-    var path7 = require("path");
+    var path8 = require("path");
     var statuses = require_statuses();
     var Stream2 = require("stream");
     var util3 = require("util");
-    var extname = path7.extname;
-    var join = path7.join;
-    var normalize = path7.normalize;
-    var resolve3 = path7.resolve;
-    var sep = path7.sep;
+    var extname = path8.extname;
+    var join = path8.join;
+    var normalize = path8.normalize;
+    var resolve3 = path8.resolve;
+    var sep = path8.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
     var MAX_MAXAGE = 60 * 60 * 24 * 365 * 1e3;
     var UP_PATH_REGEXP = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
     module2.exports = send;
-    function send(req, path8, options) {
-      return new SendStream(req, path8, options);
+    function send(req, path9, options) {
+      return new SendStream(req, path9, options);
     }
-    function SendStream(req, path8, options) {
+    function SendStream(req, path9, options) {
       Stream2.call(this);
       var opts = options || {};
       this.options = opts;
-      this.path = path8;
+      this.path = path9;
       this.req = req;
       this._acceptRanges = opts.acceptRanges !== void 0 ? Boolean(opts.acceptRanges) : true;
       this._cacheControl = opts.cacheControl !== void 0 ? Boolean(opts.cacheControl) : true;
@@ -23013,10 +23403,10 @@ var require_send = __commonJS({
       var lastModified = this.res.getHeader("Last-Modified");
       return parseHttpDate(lastModified) <= parseHttpDate(ifRange);
     };
-    SendStream.prototype.redirect = function redirect(path8) {
+    SendStream.prototype.redirect = function redirect(path9) {
       var res = this.res;
       if (hasListeners(this, "directory")) {
-        this.emit("directory", res, path8);
+        this.emit("directory", res, path9);
         return;
       }
       if (this.hasTrailingSlash()) {
@@ -23036,38 +23426,38 @@ var require_send = __commonJS({
     SendStream.prototype.pipe = function pipe(res) {
       var root = this._root;
       this.res = res;
-      var path8 = decode2(this.path);
-      if (path8 === -1) {
+      var path9 = decode2(this.path);
+      if (path9 === -1) {
         this.error(400);
         return res;
       }
-      if (~path8.indexOf("\0")) {
+      if (~path9.indexOf("\0")) {
         this.error(400);
         return res;
       }
       var parts;
       if (root !== null) {
-        if (path8) {
-          path8 = normalize("." + sep + path8);
+        if (path9) {
+          path9 = normalize("." + sep + path9);
         }
-        if (UP_PATH_REGEXP.test(path8)) {
-          debug('malicious path "%s"', path8);
+        if (UP_PATH_REGEXP.test(path9)) {
+          debug('malicious path "%s"', path9);
           this.error(403);
           return res;
         }
-        parts = path8.split(sep);
-        path8 = normalize(join(root, path8));
+        parts = path9.split(sep);
+        path9 = normalize(join(root, path9));
       } else {
-        if (UP_PATH_REGEXP.test(path8)) {
-          debug('malicious path "%s"', path8);
+        if (UP_PATH_REGEXP.test(path9)) {
+          debug('malicious path "%s"', path9);
           this.error(403);
           return res;
         }
-        parts = normalize(path8).split(sep);
-        path8 = resolve3(path8);
+        parts = normalize(path9).split(sep);
+        path9 = resolve3(path9);
       }
       if (containsDotFile(parts)) {
-        debug('%s dotfile "%s"', this._dotfiles, path8);
+        debug('%s dotfile "%s"', this._dotfiles, path9);
         switch (this._dotfiles) {
           case "allow":
             break;
@@ -23081,13 +23471,13 @@ var require_send = __commonJS({
         }
       }
       if (this._index.length && this.hasTrailingSlash()) {
-        this.sendIndex(path8);
+        this.sendIndex(path9);
         return res;
       }
-      this.sendFile(path8);
+      this.sendFile(path9);
       return res;
     };
-    SendStream.prototype.send = function send2(path8, stat) {
+    SendStream.prototype.send = function send2(path9, stat) {
       var len = stat.size;
       var options = this.options;
       var opts = {};
@@ -23099,9 +23489,9 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug('pipe "%s"', path8);
-      this.setHeader(path8, stat);
-      this.type(path8);
+      debug('pipe "%s"', path9);
+      this.setHeader(path9, stat);
+      this.type(path9);
       if (this.isConditionalGET()) {
         if (this.isPreconditionFailure()) {
           this.error(412);
@@ -23150,28 +23540,28 @@ var require_send = __commonJS({
         res.end();
         return;
       }
-      this.stream(path8, opts);
+      this.stream(path9, opts);
     };
-    SendStream.prototype.sendFile = function sendFile(path8) {
+    SendStream.prototype.sendFile = function sendFile(path9) {
       var i = 0;
       var self2 = this;
-      debug('stat "%s"', path8);
-      fs7.stat(path8, function onstat(err, stat) {
-        var pathEndsWithSep = path8[path8.length - 1] === sep;
-        if (err && err.code === "ENOENT" && !extname(path8) && !pathEndsWithSep) {
+      debug('stat "%s"', path9);
+      fs7.stat(path9, function onstat(err, stat) {
+        var pathEndsWithSep = path9[path9.length - 1] === sep;
+        if (err && err.code === "ENOENT" && !extname(path9) && !pathEndsWithSep) {
           return next(err);
         }
         if (err) return self2.onStatError(err);
-        if (stat.isDirectory()) return self2.redirect(path8);
+        if (stat.isDirectory()) return self2.redirect(path9);
         if (pathEndsWithSep) return self2.error(404);
-        self2.emit("file", path8, stat);
-        self2.send(path8, stat);
+        self2.emit("file", path9, stat);
+        self2.send(path9, stat);
       });
       function next(err) {
         if (self2._extensions.length <= i) {
           return err ? self2.onStatError(err) : self2.error(404);
         }
-        var p = path8 + "." + self2._extensions[i++];
+        var p = path9 + "." + self2._extensions[i++];
         debug('stat "%s"', p);
         fs7.stat(p, function(err2, stat) {
           if (err2) return next(err2);
@@ -23181,7 +23571,7 @@ var require_send = __commonJS({
         });
       }
     };
-    SendStream.prototype.sendIndex = function sendIndex(path8) {
+    SendStream.prototype.sendIndex = function sendIndex(path9) {
       var i = -1;
       var self2 = this;
       function next(err) {
@@ -23189,7 +23579,7 @@ var require_send = __commonJS({
           if (err) return self2.onStatError(err);
           return self2.error(404);
         }
-        var p = join(path8, self2._index[i]);
+        var p = join(path9, self2._index[i]);
         debug('stat "%s"', p);
         fs7.stat(p, function(err2, stat) {
           if (err2) return next(err2);
@@ -23200,10 +23590,10 @@ var require_send = __commonJS({
       }
       next();
     };
-    SendStream.prototype.stream = function stream(path8, options) {
+    SendStream.prototype.stream = function stream(path9, options) {
       var self2 = this;
       var res = this.res;
-      var stream2 = fs7.createReadStream(path8, options);
+      var stream2 = fs7.createReadStream(path9, options);
       this.emit("stream", stream2);
       stream2.pipe(res);
       function cleanup() {
@@ -23218,17 +23608,17 @@ var require_send = __commonJS({
         self2.emit("end");
       });
     };
-    SendStream.prototype.type = function type(path8) {
+    SendStream.prototype.type = function type(path9) {
       var res = this.res;
       if (res.getHeader("Content-Type")) return;
-      var ext = extname(path8);
+      var ext = extname(path9);
       var type2 = mime.contentType(ext) || "application/octet-stream";
       debug("content-type %s", type2);
       res.setHeader("Content-Type", type2);
     };
-    SendStream.prototype.setHeader = function setHeader(path8, stat) {
+    SendStream.prototype.setHeader = function setHeader(path9, stat) {
       var res = this.res;
-      this.emit("headers", res, path8, stat);
+      this.emit("headers", res, path9, stat);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
         debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
@@ -23286,9 +23676,9 @@ var require_send = __commonJS({
       }
       return err instanceof Error ? createError(status, err, { expose: false }) : createError(status, err);
     }
-    function decode2(path8) {
+    function decode2(path9) {
       try {
-        return decodeURIComponent(path8);
+        return decodeURIComponent(path9);
       } catch (err) {
         return -1;
       }
@@ -23432,7 +23822,7 @@ var require_response = __commonJS({
     var http2 = require("node:http");
     var onFinished = require_on_finished();
     var mime = require_mime_types();
-    var path7 = require("node:path");
+    var path8 = require("node:path");
     var pathIsAbsolute = require("node:path").isAbsolute;
     var statuses = require_statuses();
     var sign2 = require_cookie_signature().sign;
@@ -23441,8 +23831,8 @@ var require_response = __commonJS({
     var setCharset = require_utils3().setCharset;
     var cookie = require_cookie();
     var send = require_send();
-    var extname = path7.extname;
-    var resolve3 = path7.resolve;
+    var extname = path8.extname;
+    var resolve3 = path8.resolve;
     var vary = require_vary();
     var { Buffer: Buffer2 } = require("node:buffer");
     var res = Object.create(http2.ServerResponse.prototype);
@@ -23587,26 +23977,26 @@ var require_response = __commonJS({
       this.type("txt");
       return this.send(body);
     };
-    res.sendFile = function sendFile(path8, options, callback) {
+    res.sendFile = function sendFile(path9, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
       var next = req.next;
       var opts = options || {};
-      if (!path8) {
+      if (!path9) {
         throw new TypeError("path argument is required to res.sendFile");
       }
-      if (typeof path8 !== "string") {
+      if (typeof path9 !== "string") {
         throw new TypeError("path must be a string to res.sendFile");
       }
       if (typeof options === "function") {
         done = options;
         opts = {};
       }
-      if (!opts.root && !pathIsAbsolute(path8)) {
+      if (!opts.root && !pathIsAbsolute(path9)) {
         throw new TypeError("path must be absolute or specify root to res.sendFile");
       }
-      var pathname = encodeURI(path8);
+      var pathname = encodeURI(path9);
       opts.etag = this.app.enabled("etag");
       var file = send(req, pathname, opts);
       sendfile(res2, file, opts, function(err) {
@@ -23617,7 +24007,7 @@ var require_response = __commonJS({
         }
       });
     };
-    res.download = function download(path8, filename, options, callback) {
+    res.download = function download(path9, filename, options, callback) {
       var done = callback;
       var name2 = filename;
       var opts = options || null;
@@ -23634,7 +24024,7 @@ var require_response = __commonJS({
         opts = filename;
       }
       var headers = {
-        "Content-Disposition": contentDisposition(name2 || path8)
+        "Content-Disposition": contentDisposition(name2 || path9)
       };
       if (opts && opts.headers) {
         var keys = Object.keys(opts.headers);
@@ -23647,7 +24037,7 @@ var require_response = __commonJS({
       }
       opts = Object.create(opts);
       opts.headers = headers;
-      var fullPath = !opts.root ? resolve3(path8) : path8;
+      var fullPath = !opts.root ? resolve3(path9) : path9;
       return this.sendFile(fullPath, opts, done);
     };
     res.contentType = res.type = function contentType(type) {
@@ -23929,11 +24319,11 @@ var require_serve_static = __commonJS({
         }
         var forwardError = !fallthrough;
         var originalUrl = parseUrl.original(req);
-        var path7 = parseUrl(req).pathname;
-        if (path7 === "/" && originalUrl.pathname.substr(-1) !== "/") {
-          path7 = "";
+        var path8 = parseUrl(req).pathname;
+        if (path8 === "/" && originalUrl.pathname.substr(-1) !== "/") {
+          path8 = "";
         }
-        var stream = send(req, path7, opts);
+        var stream = send(req, path8, opts);
         stream.on("directory", onDirectory);
         if (setHeaders) {
           stream.on("headers", setHeaders);
@@ -24126,10 +24516,10 @@ var require_lib3 = __commonJS({
       function isString(s) {
         return typeof s === "string" || s instanceof String;
       }
-      function isOriginAllowed(origin, allowedOrigin) {
+      function isOriginAllowed2(origin, allowedOrigin) {
         if (Array.isArray(allowedOrigin)) {
           for (var i = 0; i < allowedOrigin.length; ++i) {
-            if (isOriginAllowed(origin, allowedOrigin[i])) {
+            if (isOriginAllowed2(origin, allowedOrigin[i])) {
               return true;
             }
           }
@@ -24159,7 +24549,7 @@ var require_lib3 = __commonJS({
             value: "Origin"
           }]);
         } else {
-          isAllowed = isOriginAllowed(requestOrigin, options.origin);
+          isAllowed = isOriginAllowed2(requestOrigin, options.origin);
           headers.push([{
             key: "Access-Control-Allow-Origin",
             value: isAllowed ? requestOrigin : false
@@ -32369,9 +32759,9 @@ var require_client = __commonJS({
 var require_auth_41 = __commonJS({
   "node_modules/mysql2/lib/auth_41.js"(exports2) {
     "use strict";
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     function sha1(msg, msg1, msg2) {
-      const hash2 = crypto10.createHash("sha1");
+      const hash2 = crypto12.createHash("sha1");
       hash2.update(msg);
       if (msg1) {
         hash2.update(msg1);
@@ -34797,7 +35187,7 @@ var require_sha256_password = __commonJS({
   "node_modules/mysql2/lib/auth_plugins/sha256_password.js"(exports2, module2) {
     "use strict";
     var PLUGIN_NAME = "sha256_password";
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     var { xorRotating } = require_auth_41();
     var Tls = require("tls");
     var REQUEST_SERVER_KEY_PACKET = Buffer.from([1]);
@@ -34806,7 +35196,7 @@ var require_sha256_password = __commonJS({
     var STATE_FINAL = -1;
     function encrypt(password, scramble, key) {
       const stage1 = xorRotating(Buffer.from(`${password}\0`, "utf8"), scramble);
-      return crypto10.publicEncrypt(
+      return crypto12.publicEncrypt(
         {
           key,
           oaepHash: "sha1"
@@ -34858,7 +35248,7 @@ var require_caching_sha2_password = __commonJS({
   "node_modules/mysql2/lib/auth_plugins/caching_sha2_password.js"(exports2, module2) {
     "use strict";
     var PLUGIN_NAME = "caching_sha2_password";
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     var { xor, xorRotating } = require_auth_41();
     var REQUEST_SERVER_KEY_PACKET = Buffer.from([2]);
     var FAST_AUTH_SUCCESS_PACKET = Buffer.from([3]);
@@ -34868,7 +35258,7 @@ var require_caching_sha2_password = __commonJS({
     var STATE_WAIT_SERVER_KEY = 2;
     var STATE_FINAL = -1;
     function sha256(msg) {
-      const hash2 = crypto10.createHash("sha256");
+      const hash2 = crypto12.createHash("sha256");
       hash2.update(msg);
       return hash2.digest();
     }
@@ -34883,11 +35273,11 @@ var require_caching_sha2_password = __commonJS({
     }
     function encrypt(password, scramble, key) {
       const stage1 = xorRotating(Buffer.from(`${password}\0`, "utf8"), scramble);
-      return crypto10.publicEncrypt(
+      return crypto12.publicEncrypt(
         {
           key,
           oaepHash: "sha1",
-          padding: crypto10.constants.RSA_PKCS1_OAEP_PADDING
+          padding: crypto12.constants.RSA_PKCS1_OAEP_PADDING
         },
         stage1
       );
@@ -37265,12 +37655,12 @@ var require_query2 = __commonJS({
         this._fields.push(this._currentFields);
         return this.readField;
       }
-      _streamLocalInfile(connection, path7) {
+      _streamLocalInfile(connection, path8) {
         if (this._streamFactory) {
-          this._localStream = this._streamFactory(path7);
+          this._localStream = this._streamFactory(path8);
         } else {
           this._localStreamError = new Error(
-            `As a result of LOCAL INFILE command server wants to read ${path7} file, but as of v2.0 you must provide streamFactory option returning ReadStream.`
+            `As a result of LOCAL INFILE command server wants to read ${path8} file, but as of v2.0 you must provide streamFactory option returning ReadStream.`
           );
           connection.writePacket(EmptyPacket);
           return this.infileOk;
@@ -41345,402 +41735,12 @@ var require_promise = __commonJS({
   }
 });
 
-// node_modules/dotenv/dist/index.cjs
-var require_dist5 = __commonJS({
-  "node_modules/dotenv/dist/index.cjs"(exports2, module2) {
-    var S = (e, o) => () => {
-      try {
-        return o || e((o = { exports: {} }).exports, o), o.exports;
-      } catch (t) {
-        throw o = 0, t;
-      }
-    };
-    var j = S((xe, U) => {
-      function G(e) {
-        return typeof e == "string" ? !["false", "0", "no", "off", ""].includes(e.toLowerCase()) : !!e;
-      }
-      function X(e = process.env) {
-        let o = {};
-        for (let t of ["ENCODING", "PATH", "QUIET", "DEBUG", "OVERRIDE", "FAST"]) {
-          let n = e[`DOTENV_${t}`] != null ? e[`DOTENV_${t}`] : e[`DOTENV_CONFIG_${t}`];
-          n != null && (o[t.toLowerCase()] = t === "ENCODING" || t === "PATH" ? n : G(n));
-        }
-        return o;
-      }
-      U.exports = { parseBoolean: G, optionsFromEnv: X };
-    });
-    var N = S((ye, x) => {
-      var Y = require("fs"), k = require("path"), z = require("os"), { URL: Z, fileURLToPath: ee } = require("url"), { parseBoolean: $, optionsFromEnv: B } = j(), te = /(?:^|^)\s*(?:export\s+)?([\w.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)/mg, b = new Uint8Array(256);
-      for (let e = 48; e <= 57; e++) b[e] = 1;
-      for (let e = 65; e <= 90; e++) b[e] = 1;
-      for (let e = 97; e <= 122; e++) b[e] = 1;
-      b[45] = 1;
-      b[46] = 1;
-      b[95] = 1;
-      function re(e) {
-        let o = {}, t = e.toString();
-        t = t.replace(/\r\n?/mg, `
-`);
-        let n;
-        for (; (n = te.exec(t)) != null; ) {
-          let r = n[1], s = n[2] || "";
-          s = s.trim();
-          let i = s[0];
-          s = s.replace(/^(['"`])([\s\S]*)\1$/mg, "$2"), i === '"' && (s = s.replace(/\\n/g, `
-`), s = s.replace(/\\r/g, "\r")), o[r] = s;
-        }
-        return o;
-      }
-      function w(e) {
-        return e <= 32 ? e === 32 || e >= 9 && e <= 13 : e >= 160 && (e === 160 || e === 5760 || e >= 8192 && e <= 8202 || e === 8232 || e === 8233 || e === 8239 || e === 8287 || e === 12288 || e === 65279);
-      }
-      function O(e) {
-        return e === 10 || e === 8232 || e === 8233;
-      }
-      function oe(e) {
-        let o = {}, t = typeof e == "string" ? e : e.toString();
-        t.indexOf("\r") !== -1 && (t = t.replace(/\r\n?/g, `
-`));
-        let n = t.length, r = 0;
-        for (; r < n; ) {
-          let s = t.charCodeAt(r);
-          for (; r < n && w(s); ) r++, s = t.charCodeAt(r);
-          if (r >= n) break;
-          if (s === 35) {
-            for (; r < n && !O(t.charCodeAt(r)); ) r++;
-            continue;
-          }
-          let i = -1;
-          if (s === 101 && r + 6 < n && t.charCodeAt(r + 1) === 120 && t.charCodeAt(r + 2) === 112 && t.charCodeAt(r + 3) === 111 && t.charCodeAt(r + 4) === 114 && t.charCodeAt(r + 5) === 116) {
-            let v = t.charCodeAt(r + 6);
-            if (w(v)) {
-              let u = r + 7;
-              for (; u < n && w(t.charCodeAt(u)); ) u++;
-              b[t.charCodeAt(u)] && (i = r + 6, r = u);
-            } else s = t.charCodeAt(r);
-          }
-          let l = r, d = 0;
-          for (; r < n && (d = t.charCodeAt(r), b[d]); ) r++;
-          if (r === l) {
-            for (; r < n && !O(t.charCodeAt(r)); ) r++;
-            continue;
-          }
-          let p = t.slice(l, r), f = r;
-          if (r >= n && (d = 0), w(d)) do
-            r++, d = r < n ? t.charCodeAt(r) : 0;
-          while (w(d));
-          if (d === 61) r++;
-          else if (d === 58 && r === f && r + 1 < n && w(t.charCodeAt(r + 1))) r += 2;
-          else {
-            for (r = i === -1 ? f : i; r < n && !O(t.charCodeAt(r)); ) r++;
-            continue;
-          }
-          let c = r, a = r;
-          for (; a < n && w(t.charCodeAt(a)); ) a++;
-          let g = t.charCodeAt(a), h, y = false;
-          if (g === 39 || g === 34 || g === 96) {
-            let v = t[a], u = t.indexOf(v, a + 1), m = -1, C = -1;
-            for (; u !== -1; ) {
-              let q = t.charCodeAt(u - 1) === 92, E = u + 1;
-              for (; E < n && !O(t.charCodeAt(E)) && w(t.charCodeAt(E)); ) E++;
-              if ((E === n || O(t.charCodeAt(E)) || t.charCodeAt(E) === 35) && (m = u, C = E), !q) break;
-              u = t.indexOf(v, u + 1);
-            }
-            if (m !== -1) {
-              if (h = t.slice(a + 1, m), r = C, t.charCodeAt(r) === 35) for (; r < n && !O(t.charCodeAt(r)); ) r++;
-              y = true;
-            }
-          }
-          if (!y) {
-            let v = t.indexOf(`
-`, c);
-            v === -1 && (v = n);
-            let u;
-            if (n < 4096) u = t.indexOf("#", c), (u === -1 || u > v) && (u = v);
-            else for (u = c; u < v && t.charCodeAt(u) !== 35; ) u++;
-            let m = c, C = u;
-            for (; m < C && w(t.charCodeAt(m)); ) m++;
-            for (; C > m && w(t.charCodeAt(C - 1)); ) C--;
-            let q = t.charCodeAt(m);
-            if (C - m >= 2 && (q === 39 || q === 34 || q === 96) && t.charCodeAt(C - 1) === q ? h = t.slice(m + 1, C - 1) : h = t.slice(m, C), r = u, u < v) for (; r < n && !O(t.charCodeAt(r)); ) r++;
-          }
-          g === 34 && (y || a < r) && h.indexOf("\\") !== -1 && (h = h.replace(/\\n/g, `
-`).replace(/\\r/g, "\r")), o[p] = h;
-        }
-        return o;
-      }
-      function ne(e, o) {
-        return o && $(o.fast) ? oe(e) : re(e);
-      }
-      function T(e) {
-        console.log(`\u2506 ${e}`);
-      }
-      function se(e) {
-        console.error(`\u25C7 ${e}`);
-      }
-      function V(e) {
-        return e[0] === "~" ? k.join(z.homedir(), e.slice(1)) : e;
-      }
-      function ie(e = {}) {
-        return { ...B(), ...e };
-      }
-      function ce(e) {
-        e = ie(e);
-        let o = k.resolve(process.cwd(), ".env"), t = "utf8", n = process.env;
-        e && e.processEnv != null && (n = e.processEnv);
-        let r = $(e && e.debug);
-        e && e.encoding ? t = e.encoding : r && T("no encoding is specified (UTF-8 is used by default)");
-        let s = [o];
-        if (e && e.path) if (!Array.isArray(e.path)) s = [V(e.path)];
-        else {
-          s = [];
-          for (let c of e.path) s.push(V(c));
-        }
-        let i, l = {}, d = { fast: e.fast };
-        for (let c of s) try {
-          let a = A.parse(Y.readFileSync(c, { encoding: t }), d);
-          A.populate(l, a, e);
-        } catch (a) {
-          r && T(`failed to load ${c} ${a.message}`), i = a;
-        }
-        let p = A.populate(n, l, e), f = $(Object.prototype.hasOwnProperty.call(e, "quiet") ? e.quiet : B(n).quiet);
-        if (r || !f) {
-          let c = Object.keys(p).length, a = [];
-          for (let g of s) try {
-            let h = k.relative(process.cwd(), g instanceof Z ? ee(g) : g);
-            a.push(h);
-          } catch (h) {
-            r && T(`failed to load ${g} ${h.message}`), i = h;
-          }
-          se(`injected env (${c}) from ${a.join(",")}`);
-        }
-        return i ? { parsed: l, error: i } : { parsed: l };
-      }
-      function ae(e) {
-        return A.configDotenv(e);
-      }
-      function le(e, o, t = {}) {
-        let n = $(t && t.debug), r = $(t && t.override), s = {};
-        if (e === null || typeof e != "object" || o === null || typeof o != "object") {
-          let i = new Error("OBJECT_REQUIRED: Please check the processEnv argument being passed to populate");
-          throw i.code = "OBJECT_REQUIRED", i;
-        }
-        for (let i of Object.keys(o)) Object.prototype.hasOwnProperty.call(e, i) ? (r === true && (e[i] = o[i], s[i] = o[i]), n && T(r === true ? `"${i}" is already defined and WAS overwritten` : `"${i}" is already defined and was NOT overwritten`)) : (e[i] = o[i], s[i] = o[i]);
-        return s;
-      }
-      var A = { configDotenv: ce, config: ae, parse: ne, populate: le };
-      x.exports.configDotenv = A.configDotenv;
-      x.exports.config = A.config;
-      x.exports.parse = A.parse;
-      x.exports.populate = A.populate;
-      x.exports = A;
-    });
-    var M = S((Te, W) => {
-      var _ = require("child_process"), fe = require("fs"), L = require("path");
-      function ue(e) {
-        let o = ['"'], t = 0;
-        for (let n of e) {
-          if (n === "\\") {
-            t++;
-            continue;
-          }
-          n === '"' ? o.push("\\".repeat(t * 2 + 1), '"') : o.push("\\".repeat(t), n), t = 0;
-        }
-        return o.push("\\".repeat(t * 2), '"'), o.join("");
-      }
-      function H(e, o = 1) {
-        for (let t = 0; t < o; t++) {
-          let n = [];
-          for (let r of e) {
-            let s = r.charCodeAt(0), i = s >= 48 && s <= 57 || s >= 65 && s <= 90 || s >= 97 && s <= 122, l = "\\/:._-".includes(r);
-            !i && !l && s < 128 && n.push("^"), n.push(r);
-          }
-          e = n.join("");
-        }
-        return e;
-      }
-      function P(e, o) {
-        let t = Object.keys(e).reverse().find((n) => n.toUpperCase() === o);
-        return t === void 0 ? void 0 : e[t];
-      }
-      function de(e, o, t) {
-        let n = (P(o, "PATHEXT") || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean), s = n.some((l) => e.toLowerCase().endsWith(l.toLowerCase())) ? ["", ...n] : [...n, ""], i = /[\\/]/.test(e) ? [t] : [t, ...(P(o, "PATH") || "").split(";")];
-        for (let l of i) for (let d of s) {
-          let p = L.resolve(t, l.replace(/^"|"$/g, ""), e + d);
-          try {
-            if (fe.statSync(p).isFile()) return p;
-          } catch {
-          }
-        }
-      }
-      function pe(e, o, t) {
-        if (process.platform !== "win32") return _.spawn(e, o, t);
-        let n = t.env || process.env, r = de(e, n, t.cwd || process.cwd());
-        if (r && /\.(?:exe|com)$/i.test(r)) return _.spawn(r, o, t);
-        let s = /\.(?:bat|cmd)$/i.test(r || e), i = [H(L.normalize(r || e))];
-        for (let d of o) i.push(H(ue(d), s ? 2 : 1));
-        let l = i.join(" ");
-        return _.spawn(P(n, "COMSPEC") || "cmd.exe", ["/d", "/v:off", "/s", "/c", `"${l}"`], { ...t, windowsVerbatimArguments: true });
-      }
-      W.exports = pe;
-    });
-    var K = S(($e, F) => {
-      var he = require("fs"), ge = require("os"), Q = require("path"), me = require("child_process"), ve = M(), R = N(), { optionsFromEnv: Ce } = j();
-      function D() {
-        console.log(["Usage: dotenv run [--help] [-q|--quiet] [--debug] [--override] [--fast] [-f|--file <paths>] [--] <command> [args...]", "", "Run a command with environment variables from a .env file.", "Place dotenv options before the command; all following arguments go to the command.", "", "Options:", "  -f, --file <paths>  .env paths, comma-separated or repeated (default: .env)", "  -q, --quiet suppress the injected env message", "  --debug     enable debug logging", "  --override  override existing environment variables", "  --fast      use the faster character-scanner parser", "", "Environment variables (DOTENV_CONFIG_* names remain as fallbacks):", "  DOTENV_PATH, DOTENV_ENCODING, DOTENV_QUIET,", "  DOTENV_DEBUG, DOTENV_OVERRIDE,", "  DOTENV_FAST"].join(`
-`));
-      }
-      function we(e) {
-        let o = [], t = false, n, r, s, i, l = -1;
-        for (let p = 0; p < e.length; p++) {
-          let f = e[p];
-          if (f === "--") {
-            l = p + 1;
-            break;
-          }
-          if (f === "--help" || f === "-h") return { help: true };
-          if (f === "--quiet" || f === "-q") {
-            n = true;
-            continue;
-          }
-          if (f === "--debug") {
-            r = true;
-            continue;
-          }
-          if (f === "--override") {
-            s = true;
-            continue;
-          }
-          if (f === "--fast") {
-            i = true;
-            continue;
-          }
-          if (f === "-f" || f === "--file" || f.startsWith("-f=") || f.startsWith("--file=")) {
-            let c = f.indexOf("="), a = c === -1 ? f : f.slice(0, c), g = c === -1 ? e[++p] : f.slice(c + 1);
-            if (!g || g === "--") return { error: `${a} requires a path` };
-            let h = g.split(",").map((y) => y.trim()).filter(Boolean);
-            if (h.length === 0) return { error: `${a} requires a path` };
-            o.push(...h), t = true;
-            continue;
-          }
-          if (f.startsWith("-")) return { error: `unknown option: ${f}` };
-          l = p;
-          break;
-        }
-        let d = l === -1 ? [] : e.slice(l);
-        return { paths: o, pathSet: t, quiet: n, debug: r, override: s, fast: i, command: d };
-      }
-      function Ae(e) {
-        return e[0] === "~" ? Q.join(ge.homedir(), e.slice(1)) : e;
-      }
-      function Ee(e) {
-        let o = Ce(), t = { encoding: o.encoding || "utf8", quiet: o.quiet === true, debug: o.debug === true, override: o.override === true, fast: o.fast === true, paths: [".env"], defaultPath: true };
-        return o.path != null && (t.paths = [o.path], t.defaultPath = false), e.pathSet && (t.paths = e.paths, t.defaultPath = false), e.quiet != null && (t.quiet = e.quiet), e.debug != null && (t.debug = e.debug), e.override != null && (t.override = e.override), e.fast != null && (t.fast = e.fast), t;
-      }
-      function be(e) {
-        let o = {}, t = [], n = { override: e.override, debug: e.debug };
-        for (let s of e.paths) {
-          let i = Q.resolve(process.cwd(), Ae(s));
-          try {
-            let l = R.parse(he.readFileSync(i, { encoding: e.encoding }), { fast: e.fast });
-            R.populate(o, l, n), t.push(s);
-          } catch (l) {
-            if (e.debug && console.log(`\u2506 failed to load ${s} ${l.message}`), !(e.defaultPath && l.code === "ENOENT")) throw l;
-          }
-        }
-        return { injected: R.populate(process.env, o, n), loadedPaths: t };
-      }
-      function J(e) {
-        let o = e[0];
-        if (o === "--help" || o === "-h") {
-          D();
-          return;
-        }
-        if (o !== "run") {
-          D(), process.exitCode = 1;
-          return;
-        }
-        let t = we(e.slice(1));
-        if (t.help) {
-          D();
-          return;
-        }
-        if (t.error) {
-          console.error(`dotenv: ${t.error}`), D(), process.exitCode = 1;
-          return;
-        }
-        if (t.command.length === 0) {
-          D(), process.exitCode = 1;
-          return;
-        }
-        let n = Ee(t);
-        try {
-          let c = be(n);
-          if (!n.quiet) {
-            let a = `\u25C7 injected env (${Object.keys(c.injected).length})`;
-            c.loadedPaths.length > 0 && (a += ` from ${c.loadedPaths.join(", ")}`), console.error(a);
-          }
-        } catch (c) {
-          console.error(`dotenv: ${c.message}`), process.exitCode = 1;
-          return;
-        }
-        let r = !!process.stdin.isTTY, s = process.platform !== "win32" && !r, i = ve(t.command[0], t.command.slice(1), { stdio: "inherit", detached: s }), l = /* @__PURE__ */ new Map(), d = 0;
-        function p(c) {
-          if (!(!i.pid || i.exitCode !== null || i.signalCode !== null)) {
-            if (process.platform === "win32") {
-              me.spawnSync("taskkill", ["/pid", String(i.pid), "/T", "/F"], { stdio: "ignore" });
-              return;
-            }
-            try {
-              process.kill(s ? -i.pid : i.pid, c);
-            } catch (a) {
-              if (a.code !== "ESRCH") throw a;
-            }
-          }
-        }
-        function f() {
-          for (let [c, a] of l) process.removeListener(c, a);
-        }
-        for (let c of ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"]) {
-          let a = () => {
-            if (c === "SIGINT") {
-              if (d++, r && process.platform !== "win32" && d === 1) return;
-              if (d > 1) {
-                p(d === 2 ? "SIGTERM" : "SIGKILL");
-                return;
-              }
-            }
-            p(c);
-          };
-          l.set(c, a), process.on(c, a);
-        }
-        i.on("error", function(c) {
-          f(), console.error(`dotenv: ${c.message}`), process.exitCode = 1;
-        }), i.on("exit", function(c, a) {
-          f(), typeof c == "number" ? process.exit(c) : (setInterval(() => {
-          }, 1e3), process.kill(process.pid, a));
-        });
-      }
-      F.exports = J;
-      require.main === F && J(process.argv.slice(2));
-    });
-    var I = N();
-    var Oe = K();
-    module2.exports = I;
-    module2.exports.config = I.config;
-    module2.exports.configDotenv = I.configDotenv;
-    module2.exports.parse = I.parse;
-    module2.exports.populate = I.populate;
-    require.main === module2 && Oe(process.argv.slice(2));
-  }
-});
-
 // node_modules/dotenv/dist/config.cjs
 var require_config = __commonJS({
   "node_modules/dotenv/dist/config.cjs"() {
-    var dotenv3 = require_dist5();
+    var dotenv4 = require_dist();
     var quiet = process.env.DOTENV_QUIET != null ? process.env.DOTENV_QUIET : process.env.DOTENV_CONFIG_QUIET;
-    dotenv3.config({ quiet: quiet != null ? quiet : true });
+    dotenv4.config({ quiet: quiet != null ? quiet : true });
   }
 });
 
@@ -42052,14 +42052,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "node_modules/jwa/index.js"(exports2, module2) {
     var Buffer2 = require_safe_buffer().Buffer;
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util3 = require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto10.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto12.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -42149,17 +42149,17 @@ var require_jwa = __commonJS({
       return function sign2(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto10.createHmac("sha" + bits, secret);
+        var hmac = crypto12.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase64(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual = "timingSafeEqual" in crypto10 ? function timingSafeEqual2(a, b) {
+    var timingSafeEqual = "timingSafeEqual" in crypto12 ? function timingSafeEqual2(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
-      return crypto10.timingSafeEqual(a, b);
+      return crypto12.timingSafeEqual(a, b);
     } : function timingSafeEqual2(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
@@ -42176,7 +42176,7 @@ var require_jwa = __commonJS({
       return function sign2(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto10.createSign("RSA-SHA" + bits);
+        var signer = crypto12.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase64(sig);
       };
@@ -42186,7 +42186,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto10.createVerify("RSA-SHA" + bits);
+        var verifier = crypto12.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -42195,11 +42195,11 @@ var require_jwa = __commonJS({
       return function sign2(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto10.createSign("RSA-SHA" + bits);
+        var signer = crypto12.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto10.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto10.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto12.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto12.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase64(sig);
       };
@@ -42209,12 +42209,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto10.createVerify("RSA-SHA" + bits);
+        var verifier = crypto12.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto10.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto10.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto12.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto12.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -54262,11 +54262,11 @@ var require_mime_types2 = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path7) {
-      if (!path7 || typeof path7 !== "string") {
+    function lookup(path8) {
+      if (!path8 || typeof path8 !== "string") {
         return false;
       }
-      var extension2 = extname("x." + path7).toLowerCase().substr(1);
+      var extension2 = extname("x." + path8).toLowerCase().substr(1);
       if (!extension2) {
         return false;
       }
@@ -54774,18 +54774,18 @@ var require_utils4 = __commonJS({
       if (decode2)
         return decode2(data, hint);
     }
-    function basename(path7) {
-      if (typeof path7 !== "string")
+    function basename(path8) {
+      if (typeof path8 !== "string")
         return "";
-      for (let i = path7.length - 1; i >= 0; --i) {
-        switch (path7.charCodeAt(i)) {
+      for (let i = path8.length - 1; i >= 0; --i) {
+        switch (path8.charCodeAt(i)) {
           case 47:
           case 92:
-            path7 = path7.slice(i + 1);
-            return path7 === ".." || path7 === "." ? "" : path7;
+            path8 = path8.slice(i + 1);
+            return path8 === ".." || path8 === "." ? "" : path8;
         }
       }
-      return path7 === ".." || path7 === "." ? "" : path7;
+      return path8 === ".." || path8 === "." ? "" : path8;
     }
     var TOKEN2 = [
       0,
@@ -58766,8 +58766,8 @@ var require_disk = __commonJS({
   "node_modules/multer/storage/disk.js"(exports2, module2) {
     var fs7 = require("fs");
     var os3 = require("os");
-    var path7 = require("path");
-    var crypto10 = require("crypto");
+    var path8 = require("path");
+    var crypto12 = require("crypto");
     var pipeline3 = require("stream").pipeline;
     var MulterError = require_multer_error();
     var openStreams = /* @__PURE__ */ new WeakMap();
@@ -58779,7 +58779,7 @@ var require_disk = __commonJS({
       if (flush.onClosed) flush.onClosed();
     }
     function getFilename(req, file, cb) {
-      crypto10.randomBytes(16, function(err, raw) {
+      crypto12.randomBytes(16, function(err, raw) {
         cb(err, err ? void 0 : raw.toString("hex"));
       });
     }
@@ -58805,7 +58805,7 @@ var require_disk = __commonJS({
         if (err) return cb(err);
         that.getFilename(req, file, function(err2, filename) {
           if (err2) return cb(err2);
-          var finalPath = path7.join(destination, filename);
+          var finalPath = path8.join(destination, filename);
           if (file.stream.destroyed) return cb(new MulterError("STREAM_DESTROYED"));
           var outStream = fs7.createWriteStream(finalPath);
           file.path = finalPath;
@@ -58846,15 +58846,15 @@ var require_disk = __commonJS({
       });
     };
     DiskStorage.prototype._removeFile = function _removeFile(req, file, cb) {
-      var path8 = file.path;
+      var path9 = file.path;
       delete file.destination;
       delete file.filename;
       delete file.path;
       function unlink() {
         var flush = flushingFiles.get(file);
-        if (!flush) return fs7.unlink(path8, cb);
+        if (!flush) return fs7.unlink(path9, cb);
         flush.onClosed = function() {
-          fs7.unlink(path8, cb);
+          fs7.unlink(path9, cb);
         };
       }
       var outStream = openStreams.get(file);
@@ -67867,11 +67867,11 @@ var require_mime_types3 = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path7) {
-      if (!path7 || typeof path7 !== "string") {
+    function lookup(path8) {
+      if (!path8 || typeof path8 !== "string") {
         return false;
       }
-      var extension2 = extname("x." + path7).toLowerCase().substr(1);
+      var extension2 = extname("x." + path8).toLowerCase().substr(1);
       if (!extension2) {
         return false;
       }
@@ -68173,13 +68173,13 @@ var require_form_data = __commonJS({
     "use strict";
     var CombinedStream = require_combined_stream();
     var util3 = require("util");
-    var path7 = require("path");
+    var path8 = require("path");
     var http2 = require("http");
     var https2 = require("https");
     var parseUrl = require("url").parse;
     var fs7 = require("fs");
     var Stream2 = require("stream").Stream;
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     var mime = require_mime_types3();
     var asynckit = require_asynckit();
     var setToStringTag = require_es_set_tostringtag();
@@ -68304,11 +68304,11 @@ var require_form_data = __commonJS({
     FormData2.prototype._getContentDisposition = function(value, options) {
       var filename;
       if (typeof options.filepath === "string") {
-        filename = path7.normalize(options.filepath).replace(/\\/g, "/");
+        filename = path8.normalize(options.filepath).replace(/\\/g, "/");
       } else if (options.filename || value && (value.name || value.path)) {
-        filename = path7.basename(options.filename || value && (value.name || value.path));
+        filename = path8.basename(options.filename || value && (value.name || value.path));
       } else if (value && value.readable && hasOwn2(value, "httpVersion")) {
-        filename = path7.basename(value.client._httpMessage.path || "");
+        filename = path8.basename(value.client._httpMessage.path || "");
       }
       if (filename) {
         return 'filename="' + escapeHeaderParam(filename) + '"';
@@ -68388,7 +68388,7 @@ var require_form_data = __commonJS({
       return Buffer.concat([dataBuffer, Buffer.from(this._lastBoundary())]);
     };
     FormData2.prototype._generateBoundary = function() {
-      this._boundary = "--------------------------" + crypto10.randomBytes(12).toString("hex");
+      this._boundary = "--------------------------" + crypto12.randomBytes(12).toString("hex");
     };
     FormData2.prototype.getLengthSync = function() {
       var knownLength = this._overheadLength + this._valueLength;
@@ -69481,14 +69481,14 @@ var require_axios = __commonJS({
   "node_modules/axios/dist/node/axios.cjs"(exports2, module2) {
     "use strict";
     var FormData$1 = require_form_data();
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     var url = require("url");
     var HttpsProxyAgent = require_dist6();
     var http2 = require("http");
     var https2 = require("https");
     var http22 = require("http2");
     var util3 = require("util");
-    var path7 = require("path");
+    var path8 = require("path");
     var followRedirects = require_follow_redirects();
     var zlib3 = require("zlib");
     var stream = require("stream");
@@ -70617,9 +70617,9 @@ var require_axios = __commonJS({
     function removeBrackets(key) {
       return utils$1.endsWith(key, "[]") ? key.slice(0, -2) : key;
     }
-    function renderKey(path8, key, dots) {
-      if (!path8) return key;
-      return path8.concat(key).map(function each(token, i) {
+    function renderKey(path9, key, dots) {
+      if (!path9) return key;
+      return path9.concat(key).map(function each(token, i) {
         token = removeBrackets(token);
         return !dots && i ? "[" + token + "]" : token;
       }).join(dots ? "." : "");
@@ -70694,13 +70694,13 @@ var require_axios = __commonJS({
           return currentValue;
         });
       }
-      function defaultVisitor(value, key, path8) {
+      function defaultVisitor(value, key, path9) {
         let arr = value;
         if (utils$1.isReactNative(formData) && utils$1.isReactNativeBlob(value)) {
-          formData.append(renderKey(path8, key, dots), convertValue(value));
+          formData.append(renderKey(path9, key, dots), convertValue(value));
           return false;
         }
-        if (value && !path8 && typeof value === "object") {
+        if (value && !path9 && typeof value === "object") {
           if (utils$1.endsWith(key, "{}")) {
             key = metaTokens ? key : key.slice(0, -2);
             value = stringifyWithDepthLimit(value, 1);
@@ -70719,7 +70719,7 @@ var require_axios = __commonJS({
         if (isVisitable(value)) {
           return true;
         }
-        formData.append(renderKey(path8, key, dots), convertValue(value));
+        formData.append(renderKey(path9, key, dots), convertValue(value));
         return false;
       }
       const exposedHelpers = Object.assign(predicates, {
@@ -70727,17 +70727,17 @@ var require_axios = __commonJS({
         convertValue,
         isVisitable
       });
-      function build(value, path8, depth = 0) {
+      function build(value, path9, depth = 0) {
         if (utils$1.isUndefined(value)) return;
         throwIfMaxDepthExceeded(depth);
         if (stack.indexOf(value) !== -1) {
-          throw new Error("Circular reference detected in " + path8.join("."));
+          throw new Error("Circular reference detected in " + path9.join("."));
         }
         stack.push(value);
         utils$1.forEach(value, function each(el, key) {
-          const result = !(utils$1.isUndefined(el) || el === null) && visitor.call(formData, el, utils$1.isString(key) ? key.trim() : key, path8, exposedHelpers);
+          const result = !(utils$1.isUndefined(el) || el === null) && visitor.call(formData, el, utils$1.isString(key) ? key.trim() : key, path9, exposedHelpers);
           if (result === true) {
-            build(el, path8 ? path8.concat(key) : [key], depth + 1);
+            build(el, path9 ? path9.concat(key) : [key], depth + 1);
           }
         });
         stack.pop();
@@ -70960,7 +70960,7 @@ var require_axios = __commonJS({
         length
       } = alphabet;
       const randomValues = new Uint32Array(size);
-      crypto10.randomFillSync(randomValues);
+      crypto12.randomFillSync(randomValues);
       for (let i = 0; i < size; i++) {
         str += alphabet[randomValues[i] % length];
       }
@@ -70999,7 +70999,7 @@ var require_axios = __commonJS({
     };
     function toURLEncodedForm(data, options) {
       return toFormData(data, new platform.classes.URLSearchParams(), {
-        visitor: function(value, key, path8, helpers) {
+        visitor: function(value, key, path9, helpers) {
           if (platform.isNode && utils$1.isBuffer(value)) {
             this.append(key, value.toString("base64"));
             return false;
@@ -71016,14 +71016,14 @@ var require_axios = __commonJS({
       }
     }
     function parsePropPath(name2) {
-      const path8 = [];
+      const path9 = [];
       const pattern = /[^.[\]]+|\[([^.[\]]*)]/g;
       let match;
       while ((match = pattern.exec(name2)) !== null) {
-        throwIfDepthExceeded(path8.length);
-        path8.push(match[0] === "[]" ? "" : match[1] || match[0]);
+        throwIfDepthExceeded(path9.length);
+        path9.push(match[0] === "[]" ? "" : match[1] || match[0]);
       }
-      return path8;
+      return path9;
     }
     function arrayToObject(arr) {
       const obj = {};
@@ -71038,12 +71038,12 @@ var require_axios = __commonJS({
       return obj;
     }
     function formDataToJSON(formData) {
-      function buildPath(path8, value, target, index) {
+      function buildPath(path9, value, target, index) {
         throwIfDepthExceeded(index);
-        let name2 = path8[index++];
+        let name2 = path9[index++];
         if (name2 === "__proto__") return true;
         const isNumericKey = Number.isFinite(+name2);
-        const isLast = index >= path8.length;
+        const isLast = index >= path9.length;
         name2 = !name2 && utils$1.isArray(target) ? target.length : name2;
         if (isLast) {
           if (utils$1.hasOwnProp(target, name2)) {
@@ -71056,7 +71056,7 @@ var require_axios = __commonJS({
         if (!utils$1.hasOwnProp(target, name2) || !utils$1.isObject(target[name2])) {
           target[name2] = [];
         }
-        const result = buildPath(path8, value, target[name2], index);
+        const result = buildPath(path9, value, target[name2], index);
         if (result && utils$1.isArray(target[name2])) {
           target[name2] = arrayToObject(target[name2]);
         }
@@ -72836,8 +72836,8 @@ var require_axios = __commonJS({
           const allowedSocketPaths = own2("allowedSocketPaths");
           if (allowedSocketPaths != null) {
             const allowed = Array.isArray(allowedSocketPaths) ? allowedSocketPaths : [allowedSocketPaths];
-            const resolvedSocket = path7.resolve(socketPath);
-            const isAllowed = allowed.some((entry) => typeof entry === "string" && path7.resolve(entry) === resolvedSocket);
+            const resolvedSocket = path8.resolve(socketPath);
+            const isAllowed = allowed.some((entry) => typeof entry === "string" && path8.resolve(entry) === resolvedSocket);
             if (!isAllowed) {
               return reject(new AxiosError(`socketPath "${socketPath}" is not permitted by allowedSocketPaths`, AxiosError.ERR_BAD_OPTION_VALUE, config));
             }
@@ -73144,14 +73144,14 @@ var require_axios = __commonJS({
     var cookies = platform.hasStandardBrowserEnv ? (
       // Standard browser envs support document.cookie
       {
-        write(name2, value, expires, path8, domain, secure, sameSite) {
+        write(name2, value, expires, path9, domain, secure, sameSite) {
           if (typeof document === "undefined") return;
           const cookie = [`${name2}=${encodeURIComponent(value)}`];
           if (utils$1.isNumber(expires)) {
             cookie.push(`expires=${new Date(expires).toUTCString()}`);
           }
-          if (utils$1.isString(path8)) {
-            cookie.push(`path=${path8}`);
+          if (utils$1.isString(path9)) {
+            cookie.push(`path=${path9}`);
           }
           if (utils$1.isString(domain)) {
             cookie.push(`domain=${domain}`);
@@ -74669,7 +74669,7 @@ var require_razorpay_utils = __commonJS({
         return o2 && "function" == typeof Symbol && o2.constructor === Symbol && o2 !== Symbol.prototype ? "symbol" : typeof o2;
       }, _typeof(o);
     }
-    var crypto10 = require("crypto");
+    var crypto12 = require("crypto");
     function getDateInSecs(date) {
       return +new Date(date) / 1e3;
     }
@@ -74706,12 +74706,12 @@ var require_razorpay_utils = __commonJS({
       return new Error("\n".concat(summary, "\n") + "Expected(".concat(_typeof(expectedVal), ")\n").concat(prettify(expectedVal), "\n\n") + "Got(".concat(_typeof(gotVal), ")\n").concat(prettify(gotVal)));
     }
     function validateWebhookSignature(body, signature, secret) {
-      var crypto11 = require("crypto");
+      var crypto13 = require("crypto");
       if (!isDefined(body) || !isDefined(signature) || !isDefined(secret)) {
         throw Error("Invalid Parameters: Please give request body,signature sent in X-Razorpay-Signature header and webhook secret from dashboard as parameters");
       }
       body = body.toString();
-      var expectedSignature = crypto11.createHmac("sha256", secret).update(body).digest("hex");
+      var expectedSignature = crypto13.createHmac("sha256", secret).update(body).digest("hex");
       return expectedSignature === signature;
     }
     function validatePaymentVerification() {
@@ -74747,8 +74747,8 @@ var require_razorpay_utils = __commonJS({
     function encrypt(dataToEncrypt, secret) {
       try {
         var keyBytes = Buffer.from(secret.slice(0, 16), "utf8");
-        var iv = crypto10.randomBytes(12);
-        var cipher = crypto10.createCipheriv("aes-128-gcm", keyBytes, iv);
+        var iv = crypto12.randomBytes(12);
+        var cipher = crypto12.createCipheriv("aes-128-gcm", keyBytes, iv);
         var encryptedData = cipher.update(dataToEncrypt, "utf8");
         encryptedData = Buffer.concat([encryptedData, cipher["final"]()]);
         var authTag = cipher.getAuthTag();
@@ -77754,9 +77754,24 @@ __export(backend_exports, {
   default: () => backend_default
 });
 module.exports = __toCommonJS(backend_exports);
+
+// env.js
+var import_dotenv = __toESM(require_dist());
+var import_path = __toESM(require("path"));
+var import_dns = __toESM(require("dns"));
+if (typeof import_dns.default.setDefaultResultOrder === "function") {
+  try {
+    import_dns.default.setDefaultResultOrder("ipv4first");
+  } catch {
+  }
+}
+var _dirname = typeof __dirname !== "undefined" ? __dirname : process.cwd();
+import_dotenv.default.config({ path: import_path.default.resolve(_dirname, ".env") });
+
+// index.js
 var import_express10 = __toESM(require_express2());
 var import_cors = __toESM(require_lib3());
-var import_path4 = __toESM(require("path"));
+var import_path5 = __toESM(require("path"));
 var import_fs3 = __toESM(require("fs"));
 var import_zlib = __toESM(require("zlib"));
 
@@ -77765,22 +77780,22 @@ var import_express = __toESM(require_express2());
 
 // db.js
 var import_fs = __toESM(require("fs"));
-var import_path = __toESM(require("path"));
+var import_path2 = __toESM(require("path"));
 var import_promise = __toESM(require_promise());
 var import_config = __toESM(require_config());
-var import_dotenv = __toESM(require_dist5());
-var _dirname = typeof __dirname !== "undefined" ? __dirname : process.cwd();
-var DATA_DIR = process.env.VERCEL ? import_path.default.join("/tmp", "rs_data") : import_path.default.resolve(_dirname, "data");
+var import_dotenv2 = __toESM(require_dist());
+var _dirname2 = typeof __dirname !== "undefined" ? __dirname : process.cwd();
+var DATA_DIR = process.env.VERCEL ? import_path2.default.join("/tmp", "rs_data") : import_path2.default.resolve(_dirname2, "data");
 var initialProducts = [];
 var initialRateList = [];
 try {
-  const pPath = import_path.default.resolve(DATA_DIR, "products.json");
+  const pPath = import_path2.default.resolve(DATA_DIR, "products.json");
   if (import_fs.default.existsSync(pPath)) initialProducts = JSON.parse(import_fs.default.readFileSync(pPath, "utf-8"));
 } catch (e) {
   console.warn("[Initial Products Load Notice]", e.message);
 }
 try {
-  const rPath = import_path.default.resolve(DATA_DIR, "rateList.json");
+  const rPath = import_path2.default.resolve(DATA_DIR, "rateList.json");
   if (import_fs.default.existsSync(rPath)) initialRateList = JSON.parse(import_fs.default.readFileSync(rPath, "utf-8"));
 } catch (e) {
   console.warn("[Initial RateList Load Notice]", e.message);
@@ -77792,7 +77807,7 @@ try {
 } catch {
 }
 function getFilePath(collection) {
-  return import_path.default.join(DATA_DIR, `${collection}.json`);
+  return import_path2.default.join(DATA_DIR, `${collection}.json`);
 }
 function readJsonFile(filePath, fallback = []) {
   try {
@@ -77918,7 +77933,7 @@ var DEFAULT_ENQUIRIES = [
     status: "Quote Sent"
   }
 ];
-import_dotenv.default.config({ path: import_path.default.resolve(_dirname, ".env") });
+import_dotenv2.default.config({ path: import_path2.default.resolve(_dirname2, ".env") });
 var memoryStore = {
   products: initialProducts,
   rateList: initialRateList,
@@ -78063,6 +78078,7 @@ async function syncFromMySQL() {
     const [oRows] = await pool.query("SELECT data FROM rs_orders ORDER BY created_at DESC");
     if (oRows.length > 0) {
       memoryStore.orders = oRows.map((r) => JSON.parse(r.data));
+      writeJsonFile(getFilePath("orders"), memoryStore.orders);
     } else {
       for (const o of DEFAULT_ORDERS) {
         await pool.query(
@@ -78074,6 +78090,7 @@ async function syncFromMySQL() {
     const [eRows] = await pool.query("SELECT data FROM rs_enquiries ORDER BY created_at DESC");
     if (eRows.length > 0) {
       memoryStore.enquiries = eRows.map((r) => JSON.parse(r.data));
+      writeJsonFile(getFilePath("enquiries"), memoryStore.enquiries);
     } else {
       for (const e of DEFAULT_ENQUIRIES) {
         await pool.query(
@@ -78105,6 +78122,7 @@ async function syncFromMySQL() {
     const [uRows] = await pool.query("SELECT data FROM rs_users");
     if (uRows.length > 0) {
       memoryStore.users = uRows.map((r) => JSON.parse(r.data));
+      writeJsonFile(getFilePath("users"), memoryStore.users);
     }
     const [rlRows] = await pool.query("SELECT data FROM rs_rate_list LIMIT 1");
     if (rlRows.length > 0 && rlRows[0].data) {
@@ -78207,6 +78225,17 @@ async function persistOrdersToMySQL(orders) {
     console.warn("[MySQL] Persist orders error:", err.message);
   }
 }
+async function persistSingleOrder(o) {
+  if (!pool || !isConnected) return;
+  try {
+    await pool.query(
+      "INSERT INTO rs_orders (id, order_number, customer_name, customer_phone, total, status, data) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE order_number = VALUES(order_number), customer_name = VALUES(customer_name), customer_phone = VALUES(customer_phone), total = VALUES(total), status = VALUES(status), data = VALUES(data)",
+      [o.id, o.orderNumber || "", o.customer?.name || "", o.customer?.phone || "", Number(o.total) || 0, o.status || "Pending", JSON.stringify(o)]
+    );
+  } catch (err) {
+    console.warn("[MySQL] Persist single order error:", err.message);
+  }
+}
 async function persistEnquiriesToMySQL(enquiries) {
   if (!pool || !isConnected) return;
   try {
@@ -78294,8 +78323,10 @@ var db = {
     return true;
   },
   getOrders() {
-    const list = readJsonFile(getFilePath("orders"), null);
-    if (list) memoryStore.orders = list;
+    if (!isConnected || !memoryStore.orders) {
+      const list = readJsonFile(getFilePath("orders"), null);
+      if (list) memoryStore.orders = list;
+    }
     return memoryStore.orders || DEFAULT_ORDERS;
   },
   saveOrders(data) {
@@ -78304,9 +78335,24 @@ var db = {
     persistOrdersToMySQL(data);
     return true;
   },
+  upsertOrder(order) {
+    const orders = [...db.getOrders()];
+    const idx = orders.findIndex((o) => o.id === order.id);
+    if (idx >= 0) {
+      orders[idx] = order;
+    } else {
+      orders.unshift(order);
+    }
+    memoryStore.orders = orders;
+    writeJsonFile(getFilePath("orders"), orders);
+    persistSingleOrder(order);
+    return order;
+  },
   getEnquiries() {
-    const list = readJsonFile(getFilePath("enquiries"), null);
-    if (list) memoryStore.enquiries = list;
+    if (!isConnected || !memoryStore.enquiries) {
+      const list = readJsonFile(getFilePath("enquiries"), null);
+      if (list) memoryStore.enquiries = list;
+    }
     return memoryStore.enquiries || DEFAULT_ENQUIRIES;
   },
   saveEnquiries(data) {
@@ -78337,8 +78383,10 @@ var db = {
     return memoryStore.rateList || initialRateList;
   },
   getUsers() {
-    const list = readJsonFile(getFilePath("users"), null);
-    if (list) memoryStore.users = list;
+    if (!isConnected || !memoryStore.users) {
+      const list = readJsonFile(getFilePath("users"), null);
+      if (list) memoryStore.users = list;
+    }
     return memoryStore.users || [];
   },
   saveUsers(data) {
@@ -78400,7 +78448,33 @@ var db = {
 
 // middleware/auth.js
 var import_jsonwebtoken = __toESM(require_jsonwebtoken());
+var import_crypto = __toESM(require("crypto"));
 var JWT_SECRET = process.env.JWT_SECRET || "rishikar-sports-super-secret-key-2026";
+var pinFailures = /* @__PURE__ */ new Map();
+function timingSafeStrCompare(a, b) {
+  const bufA = Buffer.from(String(a || ""), "utf8");
+  const bufB = Buffer.from(String(b || ""), "utf8");
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return import_crypto.default.timingSafeEqual(bufA, bufB);
+}
+function isPinLocked(ip) {
+  const rec = pinFailures.get(ip);
+  if (!rec) return false;
+  if (Date.now() > rec.lockedUntil) {
+    pinFailures.delete(ip);
+    return false;
+  }
+  return rec.count >= 10;
+}
+function recordPinFailure(ip) {
+  const now = Date.now();
+  const rec = pinFailures.get(ip);
+  if (!rec || now > rec.lockedUntil) {
+    pinFailures.set(ip, { count: 1, lockedUntil: now + 15 * 60 * 1e3 });
+  } else {
+    rec.count += 1;
+  }
+}
 function generateToken(payload, expiresIn = "30d") {
   return import_jsonwebtoken.default.sign(payload, JWT_SECRET, { expiresIn });
 }
@@ -78421,12 +78495,23 @@ function requireAuth(req, res, next) {
 function requireAdmin(req, res, next) {
   try {
     const settings = db.getSettings();
+    const clientIp = req.ip || req.socket?.remoteAddress || "unknown";
     const rawPin = req.headers["x-admin-pin"];
     const cleanPin = rawPin ? String(rawPin).replace(/['"]/g, "").trim() : null;
     const validPin = settings?.adminPin ? String(settings.adminPin).trim() : null;
-    if (cleanPin && validPin && cleanPin === validPin) {
-      req.user = { role: "admin", name: "Store Admin" };
-      return next();
+    if (cleanPin && validPin) {
+      if (isPinLocked(clientIp)) {
+        return res.status(429).json({
+          success: false,
+          message: "Too many failed Admin PIN attempts. Please try again in 15 minutes."
+        });
+      }
+      if (timingSafeStrCompare(cleanPin, validPin)) {
+        pinFailures.delete(clientIp);
+        req.user = { role: "admin", name: "Store Admin" };
+        return next();
+      }
+      recordPinFailure(clientIp);
     }
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith("Bearer ")) {
@@ -78454,7 +78539,15 @@ function isAdminRequest(req) {
     const rawPin = req.headers["x-admin-pin"];
     const cleanPin = rawPin ? String(rawPin).replace(/['"]/g, "").trim() : null;
     const validPin = settings?.adminPin ? String(settings.adminPin).trim() : null;
-    if (cleanPin && validPin && cleanPin === validPin) return true;
+    const clientIp = req.ip || req.socket?.remoteAddress || "unknown";
+    if (cleanPin && validPin) {
+      if (isPinLocked(clientIp)) return false;
+      if (timingSafeStrCompare(cleanPin, validPin)) {
+        pinFailures.delete(clientIp);
+        return true;
+      }
+      recordPinFailure(clientIp);
+    }
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith("Bearer ")) {
       const token = authHeader.split(" ")[1];
@@ -78555,7 +78648,14 @@ productRouter.post("/", requireAdmin, (req, res) => {
     if (!name2 || !price) {
       return res.status(400).json({ success: false, message: "Name and price are required" });
     }
-    const newSlug = slug || name2.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const baseSlug = (slug || name2).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const fabSlug = fabric ? fabric.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") : "";
+    let candidateSlug = fabSlug && !baseSlug.includes(fabSlug) ? `${baseSlug}-${fabSlug}` : baseSlug;
+    let newSlug = candidateSlug;
+    let counter = 1;
+    while (list.some((p) => p.slug && p.slug.toLowerCase() === newSlug.toLowerCase())) {
+      newSlug = `${candidateSlug}-${counter++}`;
+    }
     const maxId = list.reduce((max, p) => Math.max(max, p.id || 0), 1e3);
     const newProduct = {
       id: maxId + 1,
@@ -79186,11 +79286,11 @@ var Cookies = class {
   getPath(pathname) {
     const pathParts = (pathname || "/").split("/");
     pathParts.pop();
-    const path7 = pathParts.join("/").trim();
-    if (path7.charAt(0) !== "/") {
+    const path8 = pathParts.join("/").trim();
+    if (path8.charAt(0) !== "/") {
       return "/";
     }
-    return path7;
+    return path8;
   }
 };
 var cookies_default = Cookies;
@@ -91034,8 +91134,8 @@ var nodemailer = {
 var nodemailer_default = nodemailer;
 
 // utils/mailer.js
-var import_dotenv2 = __toESM(require_dist5());
-import_dotenv2.default.config();
+var import_dotenv3 = __toESM(require_dist());
+import_dotenv3.default.config();
 function getTransporter() {
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT) || 465;
@@ -91344,7 +91444,7 @@ function createRateLimiter({
   }
   const store = rateLimitStores.get(name2);
   return (req, res, next) => {
-    const clientIp = req.headers["x-forwarded-for"]?.split(",")[0].trim() || req.headers["x-real-ip"] || req.socket.remoteAddress || "unknown-ip";
+    const clientIp = req.ip || req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown-ip";
     const now = Date.now();
     const record = store.get(clientIp);
     if (!record || now > record.resetTime) {
@@ -91388,6 +91488,18 @@ var generalApiLimiter = createRateLimiter({
   max: 400,
   message: "Too many requests. Please slow down."
 });
+var paymentRateLimiter = createRateLimiter({
+  name: "payment",
+  windowMs: 15 * 60 * 1e3,
+  max: 15,
+  message: "Too many payment attempts from this IP. Please wait a few minutes before trying again."
+});
+var enquiryRateLimiter = createRateLimiter({
+  name: "enquiry",
+  windowMs: 15 * 60 * 1e3,
+  max: 10,
+  message: "Too many enquiries submitted. Please wait 15 minutes before sending another request."
+});
 function securityHeaders(req, res, next) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
@@ -91404,6 +91516,162 @@ function securityHeaders(req, res, next) {
 function sanitizeString(val) {
   if (typeof val !== "string") return val;
   return val.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "").replace(/[<>]/g, (char) => char === "<" ? "&lt;" : "&gt;").trim();
+}
+
+// utils/pricing.js
+var import_crypto2 = __toESM(require("crypto"));
+var PricingValidationError = class extends Error {
+  constructor(message, statusCode = 400) {
+    super(message);
+    this.name = "PricingValidationError";
+    this.statusCode = statusCode;
+  }
+};
+function sanitizeCustomDetails(details) {
+  if (!details || typeof details !== "object") return null;
+  const cleanRoster = Array.isArray(details.roster) ? details.roster.slice(0, 500).map((p) => ({
+    id: sanitizeString(String(p?.id || "")).slice(0, 40),
+    name: sanitizeString(String(p?.name || "")).slice(0, 60),
+    number: sanitizeString(String(p?.number || "")).slice(0, 10),
+    size: sanitizeString(String(p?.size || "")).slice(0, 20),
+    sleeve: sanitizeString(String(p?.sleeve || "Half")).slice(0, 20)
+  })) : [];
+  return {
+    id: sanitizeString(String(details.id || "")).slice(0, 60),
+    teamName: sanitizeString(String(details.teamName || "")).slice(0, 80),
+    kitPackage: sanitizeString(String(details.kitPackage || "")).slice(0, 80),
+    fontStyle: sanitizeString(String(details.fontStyle || "")).slice(0, 40),
+    sponsorText: sanitizeString(String(details.sponsorText || "")).slice(0, 80),
+    pattern: sanitizeString(String(details.pattern || "")).slice(0, 40),
+    collar: sanitizeString(String(details.collar || "")).slice(0, 40),
+    primaryColor: sanitizeString(String(details.primaryColor || "")).slice(0, 30),
+    accentColor: sanitizeString(String(details.accentColor || "")).slice(0, 30),
+    collarColor: sanitizeString(String(details.collarColor || "")).slice(0, 30),
+    fabric: sanitizeString(String(details.fabric || "")).slice(0, 80),
+    roster: cleanRoster,
+    rosterSummary: sanitizeString(String(details.rosterSummary || "")).slice(0, 120),
+    previewImage: typeof details.previewImage === "string" && details.previewImage.startsWith("data:image/") ? details.previewImage : ""
+  };
+}
+function resolveVerifiedItemPrice(it, qty, products, settings = {}) {
+  if (!it || typeof it !== "object") {
+    throw new PricingValidationError("Invalid cart item");
+  }
+  if (it.slug === "rs-custom-team-jersey-kit" && it.customDetails && typeof it.customDetails === "object") {
+    const fabrics = Array.isArray(settings.customizerFabrics) && settings.customizerFabrics.length > 0 ? settings.customizerFabrics : DEFAULT_FABRIC_OPTIONS;
+    const packages = Array.isArray(settings.customizerPackages) && settings.customizerPackages.length > 0 ? settings.customizerPackages : DEFAULT_KIT_PACKAGES;
+    const reqFabric = String(it.customDetails.fabric || it.fabric || "").trim().toLowerCase();
+    const reqKit = String(it.customDetails.kitPackage || it.size || "").trim().toLowerCase();
+    const matchedFabric = fabrics.find(
+      (f) => f.name.toLowerCase() === reqFabric || f.id.toLowerCase() === reqFabric
+    );
+    const matchedKit = packages.find(
+      (k) => k.name.toLowerCase() === reqKit || k.id.toLowerCase() === reqKit
+    );
+    if (!matchedFabric) {
+      throw new PricingValidationError("Invalid fabric selected for custom jersey kit");
+    }
+    const baseRate = Number(matchedFabric.baseRate) + Number(matchedKit?.extraPrice || 0);
+    const pct = qty >= 51 ? 30 : qty >= 26 ? 22 : qty >= 11 ? 15 : 0;
+    const rate = Math.round(baseRate * (1 - pct / 100));
+    if (!Number.isFinite(rate) || rate <= 0) {
+      throw new PricingValidationError("Invalid custom kit pricing configuration");
+    }
+    return rate;
+  }
+  const prod = products.find(
+    (p) => it.slug && p.slug === it.slug || it.id != null && p.id === it.id
+  );
+  if (!prod) {
+    throw new PricingValidationError(`Unknown or unavailable product: ${sanitizeString(String(it.name || it.slug || "item"))}`);
+  }
+  if (prod.stock !== void 0 && Number(prod.stock) <= 0) {
+    throw new PricingValidationError(`Product is currently out of stock: ${prod.name}`);
+  }
+  if (Array.isArray(prod.fabricOptions) && prod.fabricOptions.length > 0 && it.fabric) {
+    const matchedOpt = prod.fabricOptions.find(
+      (f) => String(f.name).toLowerCase().trim() === String(it.fabric).toLowerCase().trim()
+    );
+    if (matchedOpt && Number(matchedOpt.rate || matchedOpt.price) > 0) {
+      return Number(matchedOpt.rate || matchedOpt.price);
+    }
+  }
+  const catalogPrice = Number(prod.price);
+  if (!Number.isFinite(catalogPrice) || catalogPrice <= 0) {
+    throw new PricingValidationError(`Invalid catalog price for product: ${prod.name}`);
+  }
+  return catalogPrice;
+}
+function computeOrderPricing(items = [], couponCode = null, settings = {}, coupons = [], products = []) {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new PricingValidationError("Order must contain at least 1 item");
+  }
+  if (items.length > 100) {
+    throw new PricingValidationError("Too many line items in a single order");
+  }
+  const resolvedItems = items.map((it) => {
+    const rawQty = Number(it?.qty);
+    const qty = Number.isInteger(rawQty) ? rawQty : Math.floor(rawQty);
+    if (!Number.isFinite(qty) || qty < 1 || qty > 5e3) {
+      throw new PricingValidationError("Item quantity must be a whole number between 1 and 5000");
+    }
+    const verifiedPrice = resolveVerifiedItemPrice(it, qty, products, settings);
+    const cleanCustom = it.slug === "rs-custom-team-jersey-kit" && it.customDetails ? sanitizeCustomDetails(it.customDetails) : null;
+    return {
+      key: sanitizeString(
+        String(it.key || `${it.slug || it.id || "item"}__${it.color || "-"}__${it.size || "-"}__${it.fabric || "-"}`)
+      ).slice(0, 180),
+      id: it.id,
+      slug: sanitizeString(String(it.slug || "")).slice(0, 120),
+      name: sanitizeString(String(it.name || "")).slice(0, 160),
+      color: sanitizeString(String(it.color || "")).slice(0, 60),
+      size: sanitizeString(String(it.size || "")).slice(0, 60),
+      fabric: sanitizeString(String(it.fabric || "Standard")).slice(0, 80),
+      price: verifiedPrice,
+      qty,
+      image: typeof it.image === "string" && !it.image.startsWith("javascript:") ? it.image.slice(0, 500) : "",
+      ...cleanCustom ? { customDetails: cleanCustom } : {}
+    };
+  });
+  const subtotal = resolvedItems.reduce((acc, it) => acc + it.price * it.qty, 0);
+  let discount = 0;
+  let appliedCoupon = null;
+  if (couponCode) {
+    const cleanCode = String(couponCode).trim().toUpperCase().slice(0, 30);
+    const couponList = Array.isArray(coupons) ? coupons : Object.entries(coupons || {}).map(([code, c]) => ({ code, ...c }));
+    const matched = couponList.find((c) => String(c.code || "").toUpperCase() === cleanCode);
+    const minOrder = Number(matched?.minOrder ?? matched?.min ?? 0);
+    if (matched && subtotal >= minOrder) {
+      const rate = Number(matched.discount ?? matched.value ?? 0);
+      if (matched.type === "percent" || matched.type === "pct") {
+        const raw = Math.round(subtotal * rate / 100);
+        discount = matched.maxDiscount ? Math.min(Number(matched.maxDiscount), raw) : raw;
+      } else {
+        discount = Math.min(subtotal, rate);
+      }
+      appliedCoupon = cleanCode;
+    }
+  }
+  const taxableAmount = Math.max(0, subtotal - discount);
+  const freeAbove = Number(settings.freeShipAbove ?? 999);
+  const shipRate = Number(settings.shippingFee ?? 79);
+  const shippingFee = subtotal === 0 || taxableAmount >= freeAbove ? 0 : shipRate;
+  const tax = Math.round(taxableAmount * 0.05);
+  const total = taxableAmount + shippingFee;
+  return { resolvedItems, subtotal, discount, appliedCoupon, shippingFee, tax, total };
+}
+function computeCartFingerprint(pricing, secret) {
+  const canonical = {
+    total: pricing.total,
+    coupon: pricing.appliedCoupon || "",
+    items: pricing.resolvedItems.map((it) => ({
+      slug: it.slug || it.id,
+      price: it.price,
+      qty: it.qty,
+      fabric: it.fabric || ""
+    }))
+  };
+  return import_crypto2.default.createHmac("sha256", String(secret || "rs_cart_bind")).update(JSON.stringify(canonical)).digest("hex").slice(0, 32);
 }
 
 // routes/orders.js
@@ -91489,85 +91757,78 @@ orderRouter.get("/:id", optionalAuth, (req, res) => {
 orderRouter.post("/", orderRateLimiter, (req, res) => {
   try {
     const { customer, items, paymentMethod, couponCode, notes } = req.body;
-    if (!customer || !customer.name || !customer.phone || !customer.address) {
+    if (String(paymentMethod || "COD").trim().toUpperCase() !== "COD") {
+      return res.status(400).json({
+        success: false,
+        message: "Online payments must be completed and verified via Razorpay gateway"
+      });
+    }
+    if (!customer || !customer.name || !customer.phone || !customer.address && !customer.line1) {
       return res.status(400).json({ success: false, message: "Customer name, phone, and delivery address are required" });
     }
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: "Order must contain at least 1 item" });
     }
-    const cleanPhone = String(customer.phone).replace(/\D/g, "").slice(0, 10);
+    const cleanPhone = String(customer.phone).replace(/\D/g, "").slice(-10);
     if (cleanPhone.length !== 10) {
       return res.status(400).json({ success: false, message: "Please enter a valid 10-digit mobile number" });
     }
     const settings = db.getSettings();
     const coupons = db.getCoupons();
-    const subtotal = items.reduce((acc, it) => acc + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
-    let discount = 0;
-    if (couponCode) {
-      const matched = coupons.find((c) => c.code.toUpperCase() === String(couponCode).trim().toUpperCase());
-      if (matched && subtotal >= (matched.minOrder || 0)) {
-        if (matched.type === "percent") {
-          discount = Math.min(matched.maxDiscount || Infinity, Math.round(subtotal * matched.discount / 100));
-        } else {
-          discount = matched.discount;
-        }
-      }
-    }
-    const shippingFee = subtotal >= settings.freeShipAbove ? 0 : settings.shippingFee;
-    const codFee = paymentMethod === "COD" ? settings.codFee : 0;
-    const taxableAmount = Math.max(0, subtotal - discount);
-    const tax = Math.round(taxableAmount * 0.05);
-    const total = taxableAmount + shippingFee + codFee;
+    const products = db.getProducts();
+    const pricing = computeOrderPricing(items, couponCode, settings, coupons, products);
+    const codFee = Number(settings.codFee ?? 49);
+    const total = pricing.total + codFee;
     const randomSuffix = Math.floor(1e3 + Math.random() * 9e3);
     const orderId = `RS-ORD-${randomSuffix}`;
+    const cleanEmail = customer.email ? String(customer.email).trim().toLowerCase().slice(0, 120) : "";
+    const streetLine1 = sanitizeString(String(customer.line1 || customer.address || "")).slice(0, 200);
+    const streetLine2 = sanitizeString(String(customer.line2 || "")).slice(0, 150);
+    const combinedAddress = [streetLine1, streetLine2].filter(Boolean).join(", ");
+    const customerObj = {
+      name: sanitizeString(String(customer.name)).slice(0, 120),
+      phone: cleanPhone,
+      email: cleanEmail,
+      address: combinedAddress,
+      line1: streetLine1,
+      line2: streetLine2,
+      city: sanitizeString(String(customer.city || "Chapra")).slice(0, 80),
+      state: sanitizeString(String(customer.state || "Bihar")).slice(0, 80),
+      pincode: String(customer.pincode || "").replace(/\D/g, "").slice(0, 6),
+      type: sanitizeString(String(customer.type || "Home")).slice(0, 20)
+    };
     const newOrder = {
       id: orderId,
       orderNumber: String(randomSuffix),
       createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-      customer: {
-        name: sanitizeString(customer.name),
-        phone: cleanPhone,
-        email: customer.email ? String(customer.email).trim().toLowerCase() : "",
-        address: sanitizeString(customer.address),
-        city: sanitizeString(customer.city || "Chapra"),
-        state: sanitizeString(customer.state || "Bihar"),
-        pincode: String(customer.pincode || "").replace(/\D/g, "").slice(0, 6)
-      },
-      items: items.map((it) => ({
-        id: it.id,
-        slug: it.slug,
-        name: sanitizeString(it.name),
-        color: it.color || "",
-        size: it.size || "",
-        fabric: it.fabric || "Standard",
-        price: Number(it.price),
-        qty: Number(it.qty) || 1,
-        image: it.image || ""
-      })),
-      subtotal,
-      discount,
-      shippingFee,
+      placedAt: Date.now(),
+      email: cleanEmail,
+      customer: customerObj,
+      address: customerObj,
+      items: pricing.resolvedItems,
+      subtotal: pricing.subtotal,
+      discount: pricing.discount,
+      coupon: pricing.appliedCoupon,
+      shippingFee: pricing.shippingFee,
+      shipping: pricing.shippingFee,
       codFee,
-      tax,
+      tax: pricing.tax,
       total,
-      paymentMethod: paymentMethod === "COD" ? "COD" : "Online",
+      payment: "cod",
+      paymentMethod: "COD",
       paymentStatus: "Pending",
-      // Secure: Always Pending on order placement. Only verified via Razorpay webhook or Admin
       status: "Placed",
-      notes: sanitizeString(notes || ""),
+      notes: sanitizeString(String(notes || "")).slice(0, 500),
       timeline: [
         { title: "Order Placed", time: (/* @__PURE__ */ new Date()).toISOString(), desc: "Order confirmed and registered in production system." }
       ]
     };
-    const orders = db.getOrders();
-    orders.unshift(newOrder);
-    db.saveOrders(orders);
-    const products = db.getProducts();
+    db.upsertOrder(newOrder);
     let productsUpdated = false;
-    items.forEach((it) => {
-      const p = products.find((prod) => prod.slug === it.slug || prod.id === it.id);
+    pricing.resolvedItems.forEach((it) => {
+      const p = products.find((prod) => it.slug && prod.slug === it.slug || it.id != null && prod.id === it.id);
       if (p && p.stock !== void 0) {
-        p.stock = Math.max(0, p.stock - (Number(it.qty) || 1));
+        p.stock = Math.max(0, p.stock - it.qty);
         productsUpdated = true;
       }
     });
@@ -91583,6 +91844,9 @@ orderRouter.post("/", orderRateLimiter, (req, res) => {
       data: newOrder
     });
   } catch (err) {
+    if (err instanceof PricingValidationError) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -91590,23 +91854,28 @@ orderRouter.patch("/:id/status", requireAdmin, (req, res) => {
   try {
     const orders = db.getOrders();
     const { id } = req.params;
-    const { status, note } = req.body;
+    const { status, note, courier, trackingNumber, expectedDelivery } = req.body;
     const index = orders.findIndex((o) => o.id === id || o.orderNumber === id);
     if (index === -1) {
       return res.status(404).json({ success: false, message: "Order not found" });
     }
     const order = orders[index];
-    order.status = status || order.status;
+    if (status) order.status = status;
+    if (courier !== void 0) order.courier = sanitizeString(courier);
+    if (trackingNumber !== void 0) order.trackingNumber = sanitizeString(trackingNumber);
+    if (expectedDelivery !== void 0) order.expectedDelivery = sanitizeString(expectedDelivery);
     if (!order.timeline) order.timeline = [];
-    order.timeline.push({
-      title: `Status: ${status}`,
-      time: (/* @__PURE__ */ new Date()).toISOString(),
-      desc: note || `Order updated to ${status} by Rishikar Sports dispatch team.`
-    });
+    if (status) {
+      order.timeline.push({
+        title: `Status: ${status}`,
+        time: (/* @__PURE__ */ new Date()).toISOString(),
+        desc: note || `Order updated to ${status} by Rishikar Sports dispatch team.`
+      });
+    }
     if (status === "Delivered") {
       order.paymentStatus = "Paid";
     }
-    db.saveOrders(orders);
+    db.upsertOrder(order);
     res.json({ success: true, message: "Order status updated", data: order });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -91624,7 +91893,7 @@ enquiryRouter.get("/", requireAdmin, (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
-enquiryRouter.post("/", (req, res) => {
+enquiryRouter.post("/", enquiryRateLimiter, (req, res) => {
   try {
     const { name: name2, phone, email, sport, teamName, quantity, fabricPreference, budgetPerPiece, notes } = req.body;
     if (!name2 || !phone) {
@@ -91730,6 +91999,26 @@ couponRouter.post("/validate", (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
+couponRouter.put("/", requireAdmin, (req, res) => {
+  try {
+    const raw = req.body?.coupons ?? req.body;
+    const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? Object.entries(raw).map(([code, c]) => ({
+      code: String(code).trim().toUpperCase(),
+      discount: Number(c.discount ?? c.value ?? 0),
+      type: c.type === "pct" || c.type === "percent" ? "percent" : "flat",
+      minOrder: Number(c.minOrder ?? c.min ?? 0),
+      ...c.maxDiscount ? { maxDiscount: Number(c.maxDiscount) } : {},
+      label: c.label || ""
+    })) : null;
+    if (!list) {
+      return res.status(400).json({ success: false, message: "Valid coupons array or map required" });
+    }
+    db.saveCoupons(list);
+    res.json({ success: true, message: "Coupons saved", data: list });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
 
 // routes/admin.js
 var import_express5 = __toESM(require_express2());
@@ -91814,8 +92103,8 @@ adminRouter.put("/settings", requireAdmin, (req, res) => {
 
 // routes/rateList.js
 var import_express6 = __toESM(require_express2());
-var import_path2 = __toESM(require("path"));
-var _dirname2 = typeof __dirname !== "undefined" ? __dirname : process.cwd();
+var import_path3 = __toESM(require("path"));
+var _dirname3 = typeof __dirname !== "undefined" ? __dirname : process.cwd();
 var rateListRouter = (0, import_express6.Router)();
 rateListRouter.get("/", (req, res) => {
   try {
@@ -91828,7 +92117,7 @@ rateListRouter.get("/", (req, res) => {
 });
 rateListRouter.get("/download", (req, res) => {
   try {
-    const excelPath = import_path2.default.resolve(__dirname, "../../public/Rishikar_Sports_Rate_List.xlsx");
+    const excelPath = import_path3.default.resolve(__dirname, "../../public/Rishikar_Sports_Rate_List.xlsx");
     res.download(excelPath, "Rishikar_Sports_Rate_List.xlsx");
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -91838,10 +92127,10 @@ rateListRouter.get("/download", (req, res) => {
 // routes/uploads.js
 var import_express7 = __toESM(require_express2());
 var import_multer = __toESM(require_multer());
-var import_path3 = __toESM(require("path"));
+var import_path4 = __toESM(require("path"));
 var import_fs2 = __toESM(require("fs"));
-var _dirname3 = typeof __dirname !== "undefined" ? __dirname : process.cwd();
-var UPLOAD_DIR = process.env.VERCEL ? import_path3.default.join("/tmp", "uploads") : import_path3.default.resolve(_dirname3, "../uploads");
+var _dirname4 = typeof __dirname !== "undefined" ? __dirname : process.cwd();
+var UPLOAD_DIR = process.env.VERCEL ? import_path4.default.join("/tmp", "uploads") : import_path4.default.resolve(_dirname4, "../uploads");
 try {
   if (!import_fs2.default.existsSync(UPLOAD_DIR)) {
     import_fs2.default.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -91855,11 +92144,11 @@ var storage = import_multer.default.diskStorage({
     cb(null, UPLOAD_DIR);
   },
   filename: (req, file, cb) => {
-    let ext = import_path3.default.extname(file.originalname).toLowerCase();
+    let ext = import_path4.default.extname(file.originalname).toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(ext)) {
       ext = ".jpg";
     }
-    const base2 = import_path3.default.basename(file.originalname, ext).replace(/[^a-z0-9]/gi, "-").toLowerCase().slice(0, 50);
+    const base2 = import_path4.default.basename(file.originalname, ext).replace(/[^a-z0-9]/gi, "-").toLowerCase().slice(0, 50);
     cb(null, `${base2 || "img"}-${Date.now()}${ext}`);
   }
 });
@@ -91868,7 +92157,7 @@ var upload = (0, import_multer.default)({
   limits: { fileSize: 10 * 1024 * 1024 },
   // 10MB limit
   fileFilter: (req, file, cb) => {
-    const ext = import_path3.default.extname(file.originalname).toLowerCase();
+    const ext = import_path4.default.extname(file.originalname).toLowerCase();
     if (ALLOWED_EXTENSIONS.has(ext) && ALLOWED_MIMES.has(file.mimetype)) {
       cb(null, true);
     } else {
@@ -91887,7 +92176,7 @@ uploadRouter.post("/", requireAdmin, (req, res) => {
         if (ext === "jpeg") ext = "jpg";
         const cleanName = (filename || "upload").replace(/[^a-z0-9]/gi, "-").toLowerCase().slice(0, 40);
         const fname = `${cleanName}-${Date.now()}.${ext}`;
-        const fpath = import_path3.default.join(UPLOAD_DIR, fname);
+        const fpath = import_path4.default.join(UPLOAD_DIR, fname);
         import_fs2.default.writeFileSync(fpath, Buffer.from(matches[2], "base64"));
         return res.json({
           success: true,
@@ -91926,7 +92215,7 @@ uploadRouter.post("/", requireAdmin, (req, res) => {
 var import_express8 = __toESM(require_express2());
 
 // node_modules/bcryptjs/index.js
-var import_crypto = __toESM(require("crypto"), 1);
+var import_crypto3 = __toESM(require("crypto"), 1);
 var randomFallback = null;
 function randomBytes(len) {
   try {
@@ -91934,7 +92223,7 @@ function randomBytes(len) {
   } catch {
   }
   try {
-    return import_crypto.default.randomBytes(len);
+    return import_crypto3.default.randomBytes(len);
   } catch {
   }
   if (!randomFallback) {
@@ -93796,52 +94085,88 @@ authRouter.post("/admin-login", authRateLimiter, (req, res) => {
 
 // routes/payment.js
 var import_express9 = __toESM(require_express2());
-var import_crypto2 = __toESM(require("crypto"));
+var import_crypto4 = __toESM(require("crypto"));
 var import_razorpay = __toESM(require_razorpay());
 var paymentRouter = (0, import_express9.Router)();
 function getRazorpayConfig() {
   const keyId = process.env.RAZORPAY_KEY_ID ? String(process.env.RAZORPAY_KEY_ID).trim() : "";
   const keySecret = process.env.RAZORPAY_KEY_SECRET ? String(process.env.RAZORPAY_KEY_SECRET).trim() : "";
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET ? String(process.env.RAZORPAY_WEBHOOK_SECRET).trim() : "";
   const isConfigured = Boolean(
-    keyId && keySecret && !keyId.includes("<") && !keySecret.includes("<") && keyId.startsWith("rzp_")
+    keyId && keySecret && !keyId.includes("<") && !keySecret.includes("<") && !keyId.includes("xxxx") && !keySecret.includes("yyyy") && (keyId.startsWith("rzp_live_") || keyId.startsWith("rzp_test_"))
   );
-  return { keyId, keySecret, isConfigured };
+  const keyType = !isConfigured ? "dummy" : keyId.startsWith("rzp_live_") ? "live" : "test";
+  return { keyId, keySecret, webhookSecret, isConfigured, keyType };
+}
+function getRazorpayClient(keyId, keySecret) {
+  return new import_razorpay.default({
+    key_id: keyId,
+    key_secret: keySecret
+  });
+}
+function timingSafeHexCompare(a, b) {
+  const bufA = Buffer.from(String(a || ""), "utf8");
+  const bufB = Buffer.from(String(b || ""), "utf8");
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return import_crypto4.default.timingSafeEqual(bufA, bufB);
 }
 paymentRouter.get("/config", (req, res) => {
-  const { keyId, isConfigured } = getRazorpayConfig();
+  const { keyId, isConfigured, keyType } = getRazorpayConfig();
   res.json({
     success: true,
     isConfigured,
     mode: isConfigured ? "live" : "dummy",
+    keyType,
     key_id: isConfigured ? keyId : null,
     gateway: "Razorpay",
-    message: isConfigured ? "Razorpay credentials active" : "Razorpay running in dummy/test mode (Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env for real payments)"
+    message: isConfigured ? keyType === "live" ? "Razorpay Live credentials active" : "Razorpay Test credentials active" : "Razorpay running in dummy/test mode (Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env for real payments)"
   });
 });
-paymentRouter.post("/create-order", async (req, res) => {
+paymentRouter.post("/create-order", paymentRateLimiter, async (req, res) => {
   try {
-    const { amount, currency = "INR", receipt, notes } = req.body;
-    if (!amount || Number(amount) <= 0) {
-      return res.status(400).json({ success: false, message: "Valid amount is required" });
+    const { currency = "INR", receipt, notes, items, couponCode } = req.body;
+    if (String(currency || "INR").trim().toUpperCase() !== "INR") {
+      return res.status(400).json({ success: false, message: "Only INR currency is supported" });
     }
-    const { keyId, keySecret, isConfigured } = getRazorpayConfig();
-    const amountInPaise = Math.round(Number(amount) * 100);
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, message: "Cart items are required to initiate payment" });
+    }
+    const { keyId, keySecret, isConfigured, keyType } = getRazorpayConfig();
+    const settings = db.getSettings();
+    const coupons = db.getCoupons();
+    const products = db.getProducts();
+    const pricing = computeOrderPricing(items, couponCode, settings, coupons, products);
+    const payableAmount = pricing.total;
+    if (!Number.isFinite(payableAmount) || payableAmount < 1) {
+      return res.status(400).json({ success: false, message: "Valid payable amount (minimum \u20B91) is required" });
+    }
+    const amountInPaise = Math.round(payableAmount * 100);
+    const cartHash = computeCartFingerprint(pricing, keySecret || process.env.JWT_SECRET);
     if (isConfigured) {
       try {
-        const razorpay = new import_razorpay.default({
-          key_id: keyId,
-          key_secret: keySecret
-        });
+        const razorpay = getRazorpayClient(keyId, keySecret);
+        const cleanNotes = {};
+        if (notes && typeof notes === "object") {
+          if (notes.customerName) cleanNotes.customerName = sanitizeString(String(notes.customerName)).slice(0, 80);
+          if (notes.customerPhone) cleanNotes.customerPhone = String(notes.customerPhone).replace(/\D/g, "").slice(-10);
+          if (notes.customerEmail) cleanNotes.customerEmail = sanitizeString(String(notes.customerEmail)).slice(0, 80);
+        }
+        cleanNotes.store = "Rishikar Sports";
+        cleanNotes.cart_hash = cartHash;
+        cleanNotes.expected_paise = String(amountInPaise);
         const options = {
           amount: amountInPaise,
-          currency: currency.toUpperCase(),
-          receipt: receipt || `rcpt_${Date.now()}`,
-          notes: notes || {}
+          currency: "INR",
+          receipt: sanitizeString(String(receipt || `rcpt_${Date.now()}`)).slice(0, 40),
+          payment_capture: 1,
+          notes: cleanNotes
         };
         const rzpOrder = await razorpay.orders.create(options);
         return res.json({
           success: true,
+          isConfigured: true,
           mode: "live",
+          keyType,
           order_id: rzpOrder.id,
           amount: rzpOrder.amount,
           currency: rzpOrder.currency,
@@ -93849,28 +94174,35 @@ paymentRouter.post("/create-order", async (req, res) => {
         });
       } catch (err) {
         console.error("[Razorpay Order Error]", err);
-        return res.status(500).json({
+        const desc = err?.error?.description || err?.message || "Error creating Razorpay order";
+        const statusCode = Number(err?.statusCode) >= 400 && Number(err?.statusCode) < 500 ? Number(err.statusCode) : 502;
+        return res.status(statusCode).json({
           success: false,
-          message: err.error?.description || err.message || "Error creating Razorpay order"
+          message: `Razorpay gateway error: ${desc}`
         });
       }
     }
     const dummyOrderId = `order_dummy_${Date.now()}_${Math.floor(100 + Math.random() * 900)}`;
     return res.json({
       success: true,
+      isConfigured: false,
       mode: "dummy",
+      keyType: "dummy",
       order_id: dummyOrderId,
       amount: amountInPaise,
-      currency: currency.toUpperCase(),
+      currency: "INR",
       key_id: "rzp_test_dummy",
       notice: "Running in simulated dummy mode. Add Razorpay keys to .env to take real payments."
     });
   } catch (err) {
+    if (err instanceof PricingValidationError) {
+      return res.status(err.statusCode).json({ success: false, message: err.message });
+    }
     console.error("[Payment Create Order Error]", err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
-paymentRouter.post("/verify", async (req, res) => {
+paymentRouter.post("/verify", paymentRateLimiter, async (req, res) => {
   try {
     const {
       razorpay_order_id,
@@ -93878,131 +94210,295 @@ paymentRouter.post("/verify", async (req, res) => {
       razorpay_signature,
       orderDetails
     } = req.body;
-    const { keySecret, isConfigured } = getRazorpayConfig();
+    const { keyId, keySecret, isConfigured, keyType } = getRazorpayConfig();
+    let rzpPayment = null;
+    let rzpOrder = null;
+    if (!orderDetails || !orderDetails.customer || !Array.isArray(orderDetails.items) || orderDetails.items.length === 0) {
+      return res.status(400).json({
+        success: false,
+        verified: false,
+        message: "Complete orderDetails (customer and items) are required for verification"
+      });
+    }
+    const { customer, items, couponCode, notes, expectedDelivery } = orderDetails;
+    const cleanPhone = String(customer.phone || "").replace(/\D/g, "").slice(-10);
+    const streetLine1 = sanitizeString(String(customer.line1 || customer.address || "")).slice(0, 200);
+    if (!customer.name || cleanPhone.length !== 10 || !streetLine1) {
+      return res.status(400).json({
+        success: false,
+        verified: false,
+        message: "Valid customer name, 10-digit phone, and delivery address are required"
+      });
+    }
+    const settings = db.getSettings();
+    const coupons = db.getCoupons();
+    const products = db.getProducts();
+    const pricing = computeOrderPricing(items, couponCode, settings, coupons, products);
     if (isConfigured) {
       if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
         return res.status(400).json({
           success: false,
+          verified: false,
           message: "razorpay_order_id, razorpay_payment_id, and razorpay_signature are required for verification"
         });
       }
       const body = `${razorpay_order_id}|${razorpay_payment_id}`;
-      const expectedSignature = import_crypto2.default.createHmac("sha256", keySecret).update(body.toString()).digest("hex");
-      if (expectedSignature !== razorpay_signature) {
+      const expectedSignature = import_crypto4.default.createHmac("sha256", keySecret).update(body.toString()).digest("hex");
+      if (!timingSafeHexCompare(expectedSignature, razorpay_signature)) {
         return res.status(400).json({
           success: false,
           verified: false,
           message: "Payment verification failed: Invalid signature"
         });
       }
-    }
-    let createdOrder = null;
-    if (orderDetails && orderDetails.customer && Array.isArray(orderDetails.items)) {
-      const { customer, items, couponCode, notes } = orderDetails;
-      const settings = db.getSettings();
-      const coupons = db.getCoupons();
-      const subtotal = items.reduce((acc, it) => acc + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
-      let discount = 0;
-      if (couponCode) {
-        const matched = coupons.find((c) => c.code.toUpperCase() === couponCode.toUpperCase());
-        if (matched && subtotal >= (matched.minOrder || 0)) {
-          if (matched.type === "percent") {
-            discount = Math.min(matched.maxDiscount || Infinity, Math.round(subtotal * matched.discount / 100));
-          } else {
-            discount = matched.discount;
+      const existingOrder = db.getOrders().find(
+        (o) => o.paymentDetails?.razorpay_payment_id === razorpay_payment_id || o.paymentDetails?.razorpay_order_id === razorpay_order_id
+      );
+      if (existingOrder) {
+        return res.json({
+          success: true,
+          verified: true,
+          mode: "live",
+          keyType,
+          order: existingOrder,
+          message: "Payment already verified"
+        });
+      }
+      try {
+        const razorpay = getRazorpayClient(keyId, keySecret);
+        const [fetchedPayment, fetchedOrder] = await Promise.all([
+          razorpay.payments.fetch(razorpay_payment_id),
+          razorpay.orders.fetch(razorpay_order_id)
+        ]);
+        rzpPayment = fetchedPayment;
+        rzpOrder = fetchedOrder;
+        if (!rzpPayment || rzpPayment.order_id !== razorpay_order_id) {
+          return res.status(400).json({
+            success: false,
+            verified: false,
+            message: "Payment verification failed: Order ID mismatch on Razorpay"
+          });
+        }
+        if (String(rzpPayment.currency || "").toUpperCase() !== "INR") {
+          return res.status(400).json({
+            success: false,
+            verified: false,
+            message: `Invalid payment currency (${rzpPayment.currency}); expected INR`
+          });
+        }
+        if (rzpPayment.status === "authorized") {
+          rzpPayment = await razorpay.payments.capture(
+            razorpay_payment_id,
+            rzpPayment.amount,
+            "INR"
+          );
+        }
+        if (rzpPayment.status !== "captured") {
+          return res.status(400).json({
+            success: false,
+            verified: false,
+            message: `Payment not captured on Razorpay (status: ${rzpPayment.status})`
+          });
+        }
+        const expectedPaise = Math.round(pricing.total * 100);
+        if (Number(rzpPayment.amount) < expectedPaise || Number(rzpOrder?.amount || 0) < expectedPaise) {
+          return res.status(400).json({
+            success: false,
+            verified: false,
+            message: `Paid amount (\u20B9${Number(rzpPayment.amount) / 100}) is less than verified order total (\u20B9${pricing.total})`
+          });
+        }
+        if (rzpOrder?.notes?.cart_hash) {
+          const submittedHash = computeCartFingerprint(pricing, keySecret || process.env.JWT_SECRET);
+          if (!timingSafeHexCompare(rzpOrder.notes.cart_hash, submittedHash)) {
+            return res.status(400).json({
+              success: false,
+              verified: false,
+              message: "Order items mismatch with the initiated Razorpay transaction"
+            });
           }
         }
+      } catch (rzpErr) {
+        console.error("[Razorpay Fetch/Capture Error]", rzpErr);
+        return res.status(502).json({
+          success: false,
+          verified: false,
+          message: rzpErr?.error?.description || rzpErr?.message || "Failed to verify payment with Razorpay servers"
+        });
       }
-      const shippingFee = subtotal >= settings.freeShipAbove ? 0 : settings.shippingFee;
-      const taxableAmount = Math.max(0, subtotal - discount);
-      const tax = Math.round(taxableAmount * 0.05);
-      const total = taxableAmount + shippingFee;
-      const randomSuffix = Math.floor(1e3 + Math.random() * 9e3);
-      const orderId = `RS-ORD-${randomSuffix}`;
-      createdOrder = {
-        id: orderId,
-        orderNumber: String(randomSuffix),
-        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-        customer: {
-          name: customer.name,
-          phone: customer.phone,
-          email: customer.email || "",
-          address: customer.address,
-          city: customer.city || "Chapra",
-          state: customer.state || "Bihar",
-          pincode: customer.pincode || ""
-        },
-        items: items.map((it) => ({
-          id: it.id,
-          slug: it.slug,
-          name: it.name,
-          color: it.color || "",
-          size: it.size || "",
-          fabric: it.fabric || "Standard",
-          price: Number(it.price),
-          qty: Number(it.qty) || 1,
-          image: it.image || ""
-        })),
-        subtotal,
-        discount,
-        shippingFee,
-        codFee: 0,
-        tax,
-        total,
-        paymentMethod: isConfigured ? "Razorpay (Online)" : "Online (Test Mode)",
-        paymentStatus: "Paid",
-        paymentDetails: {
-          gateway: "Razorpay",
-          mode: isConfigured ? "live" : "dummy",
-          razorpay_order_id: razorpay_order_id || null,
-          razorpay_payment_id: razorpay_payment_id || `pay_dummy_${Date.now()}`,
-          paidAt: (/* @__PURE__ */ new Date()).toISOString()
-        },
-        status: "In Production",
-        notes: notes || "",
-        timeline: [
-          { title: "Payment Received", time: (/* @__PURE__ */ new Date()).toISOString(), desc: isConfigured ? "Payment successfully verified via Razorpay." : "Online payment verified in simulated test mode." },
-          { title: "Order Placed", time: (/* @__PURE__ */ new Date()).toISOString(), desc: "Order confirmed and registered in production system." }
-        ]
-      };
-      const orders = db.getOrders();
-      orders.unshift(createdOrder);
-      db.saveOrders(orders);
-      const products = db.getProducts();
-      let productsUpdated = false;
-      items.forEach((it) => {
-        const p = products.find((prod) => prod.slug === it.slug || prod.id === it.id);
-        if (p && p.stock !== void 0) {
-          p.stock = Math.max(0, p.stock - (Number(it.qty) || 1));
-          productsUpdated = true;
-        }
-      });
-      if (productsUpdated) {
-        db.saveProducts(products);
-      }
-      sendOrderConfirmationEmail(createdOrder).catch(
-        (err) => console.error("[Payment Email Error]", err.message)
-      );
     }
+    const streetLine2 = sanitizeString(String(customer.line2 || "")).slice(0, 150);
+    const combinedAddress = [streetLine1, streetLine2].filter(Boolean).join(", ");
+    const cleanEmail = customer.email ? String(customer.email).trim().toLowerCase().slice(0, 120) : rzpPayment?.email ? String(rzpPayment.email).trim().toLowerCase().slice(0, 120) : "";
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const randomSuffix = Math.floor(1e3 + Math.random() * 9e3);
+    const orderId = `RS-ORD-${randomSuffix}`;
+    const methodLabel = isConfigured ? rzpPayment?.method ? `Razorpay (${String(rzpPayment.method).toUpperCase()})` : "Razorpay (Online)" : "Online (Test Mode)";
+    const customerObj = {
+      name: sanitizeString(String(customer.name)).slice(0, 120),
+      phone: cleanPhone,
+      email: cleanEmail,
+      address: combinedAddress,
+      line1: streetLine1,
+      line2: streetLine2,
+      city: sanitizeString(String(customer.city || "Chapra")).slice(0, 80),
+      state: sanitizeString(String(customer.state || "Bihar")).slice(0, 80),
+      pincode: String(customer.pincode || customer.pin || "").replace(/\D/g, "").slice(0, 6),
+      type: sanitizeString(String(customer.type || "Home")).slice(0, 20)
+    };
+    const createdOrder = {
+      id: orderId,
+      orderNumber: String(randomSuffix),
+      createdAt: nowIso,
+      placedAt: nowMs,
+      email: cleanEmail,
+      customer: customerObj,
+      address: customerObj,
+      items: pricing.resolvedItems,
+      subtotal: pricing.subtotal,
+      discount: pricing.discount,
+      coupon: pricing.appliedCoupon,
+      shippingFee: pricing.shippingFee,
+      shipping: pricing.shippingFee,
+      codFee: 0,
+      tax: pricing.tax,
+      total: pricing.total,
+      payment: isConfigured ? "razorpay" : "online",
+      paymentMethod: methodLabel,
+      paymentStatus: "Paid",
+      paymentDetails: {
+        gateway: "Razorpay",
+        mode: isConfigured ? "live" : "dummy",
+        keyType,
+        method: rzpPayment?.method || null,
+        razorpay_order_id: razorpay_order_id || null,
+        razorpay_payment_id: razorpay_payment_id || `pay_dummy_${nowMs}`,
+        amountPaid: rzpPayment ? Number(rzpPayment.amount) / 100 : pricing.total,
+        currency: "INR",
+        paidAt: nowIso
+      },
+      expectedDelivery: expectedDelivery ? sanitizeString(String(expectedDelivery)).slice(0, 60) : "",
+      status: "Placed",
+      notes: notes ? sanitizeString(String(notes)).slice(0, 500) : "",
+      timeline: [
+        {
+          title: "Payment Received",
+          time: nowIso,
+          desc: isConfigured ? `Payment (${razorpay_payment_id}) verified via Razorpay.` : "Online payment verified in simulated test mode."
+        },
+        {
+          title: "Order Placed",
+          time: nowIso,
+          desc: "Order confirmed and registered in production system."
+        }
+      ]
+    };
+    db.upsertOrder(createdOrder);
+    let productsUpdated = false;
+    pricing.resolvedItems.forEach((it) => {
+      const p = products.find((prod) => it.slug && prod.slug === it.slug || it.id != null && prod.id === it.id);
+      if (p && p.stock !== void 0) {
+        p.stock = Math.max(0, p.stock - it.qty);
+        productsUpdated = true;
+      }
+    });
+    if (productsUpdated) {
+      db.saveProducts(products);
+    }
+    sendOrderConfirmationEmail(createdOrder).catch(
+      (err) => console.error("[Payment Email Error]", err.message)
+    );
     res.json({
       success: true,
       verified: true,
       mode: isConfigured ? "live" : "dummy",
+      keyType,
       order: createdOrder,
       message: isConfigured ? "Payment verified successfully via Razorpay" : "Payment simulated successfully in test mode"
     });
   } catch (err) {
+    if (err instanceof PricingValidationError) {
+      return res.status(err.statusCode).json({ success: false, verified: false, message: err.message });
+    }
     console.error("[Payment Verification Error]", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+paymentRouter.post("/webhook", (req, res) => {
+  try {
+    const signature = req.headers["x-razorpay-signature"];
+    const { webhookSecret, isConfigured } = getRazorpayConfig();
+    if (!isConfigured || !webhookSecret) {
+      return res.status(503).json({ success: false, message: "Razorpay webhook secret not configured" });
+    }
+    if (!signature || !req.rawBody) {
+      return res.status(400).json({ success: false, message: "Missing webhook signature or body" });
+    }
+    const expected = import_crypto4.default.createHmac("sha256", webhookSecret).update(req.rawBody).digest("hex");
+    if (!timingSafeHexCompare(expected, signature)) {
+      return res.status(400).json({ success: false, message: "Invalid webhook signature" });
+    }
+    const event = req.body?.event;
+    const paymentEntity = req.body?.payload?.payment?.entity;
+    const orderEntity = req.body?.payload?.order?.entity;
+    if ((event === "payment.captured" || event === "order.paid") && paymentEntity) {
+      const rzpOrderId = paymentEntity.order_id || orderEntity?.id;
+      const rzpPaymentId = paymentEntity.id;
+      const existing = db.getOrders().find(
+        (o) => o.paymentDetails?.razorpay_payment_id === rzpPaymentId || rzpOrderId && o.paymentDetails?.razorpay_order_id === rzpOrderId
+      );
+      if (existing && existing.paymentStatus !== "Paid") {
+        existing.paymentStatus = "Paid";
+        existing.paymentDetails = {
+          ...existing.paymentDetails || {},
+          gateway: "Razorpay",
+          method: paymentEntity.method || existing.paymentDetails?.method || null,
+          razorpay_order_id: rzpOrderId || existing.paymentDetails?.razorpay_order_id,
+          razorpay_payment_id: rzpPaymentId,
+          amountPaid: Number(paymentEntity.amount) / 100,
+          paidAt: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        existing.timeline = [
+          ...existing.timeline || [],
+          { title: "Payment Confirmed (Webhook)", time: (/* @__PURE__ */ new Date()).toISOString(), desc: `Razorpay payment ${rzpPaymentId} captured.` }
+        ];
+        db.upsertOrder(existing);
+      }
+    }
+    res.json({ success: true, received: true });
+  } catch (err) {
+    console.error("[Razorpay Webhook Error]", err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // index.js
-var _dirname4 = typeof __dirname !== "undefined" ? __dirname : process.cwd();
+var _dirname5 = typeof __dirname !== "undefined" ? __dirname : process.cwd();
 var app = (0, import_express10.default)();
 var PORT = process.env.PORT || 5e3;
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(securityHeaders);
+var ALLOWED_ORIGIN_PATTERNS = [
+  /^https:\/\/([a-z0-9-]+\.)?rishikarsports\.com$/i,
+  /^https:\/\/[a-z0-9-]+\.vercel\.app$/i,
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
+];
+var extraOrigins = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  if (extraOrigins.includes(origin)) return true;
+  return ALLOWED_ORIGIN_PATTERNS.some((re) => re.test(origin));
+}
+app.use((0, import_cors.default)({
+  origin: (origin, cb) => {
+    if (isOriginAllowed(origin)) return cb(null, true);
+    return cb(null, false);
+  },
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Origin", "X-Requested-With", "Content-Type", "Accept", "Authorization", "x-admin-pin"]
+}));
 app.use((req, res, next) => {
   const acceptEncoding = req.headers["accept-encoding"] || "";
   if (!acceptEncoding.includes("gzip")) return next();
@@ -94023,21 +94519,14 @@ app.use((req, res, next) => {
   };
   next();
 });
-app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization, x-admin-pin");
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
+app.use(import_express10.default.json({
+  limit: "8mb",
+  verify: (req, res, buf) => {
+    if (req.originalUrl && req.originalUrl.startsWith("/api/payment/webhook")) {
+      req.rawBody = buf;
+    }
   }
-  next();
-});
-app.use((0, import_cors.default)({
-  origin: "*",
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Origin", "X-Requested-With", "Content-Type", "Accept", "Authorization", "x-admin-pin"]
 }));
-app.use(import_express10.default.json({ limit: "8mb" }));
 app.use(import_express10.default.urlencoded({ limit: "8mb", extended: true }));
 app.use("/api", generalApiLimiter);
 app.use((req, res, next) => {
@@ -94050,7 +94539,7 @@ app.use((req, res, next) => {
   });
   next();
 });
-var uploadDir = process.env.VERCEL ? import_path4.default.join("/tmp", "uploads") : import_path4.default.resolve(_dirname4, "uploads");
+var uploadDir = process.env.VERCEL ? import_path5.default.join("/tmp", "uploads") : import_path5.default.resolve(_dirname5, "uploads");
 var staticOptions = {
   maxAge: "7d",
   setHeaders: (res) => {
@@ -94097,8 +94586,8 @@ app.use((req, res, next) => {
   }
   next();
 });
-var distPath = import_path4.default.resolve(_dirname4, "public");
-var indexPath = import_path4.default.join(distPath, "index.html");
+var distPath = import_path5.default.resolve(_dirname5, "public");
+var indexPath = import_path5.default.join(distPath, "index.html");
 if (import_fs3.default.existsSync(distPath) && import_fs3.default.existsSync(indexPath)) {
   app.use(import_express10.default.static(distPath));
   app.use((req, res, next) => {

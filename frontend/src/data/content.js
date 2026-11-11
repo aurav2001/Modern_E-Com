@@ -120,9 +120,10 @@ export const SIZE_CHART = {
 }
 
 export const COUPONS = {
-  RS10: { type: 'pct', value: 10, min: 999, label: '10% off on orders above ₹999' },
+  RS10: { type: 'pct', value: 10, min: 999, maxDiscount: 500, label: '10% off (up to ₹500) on orders above ₹999' },
   TEAM500: { type: 'flat', value: 500, min: 4999, label: '₹500 off on team orders above ₹4,999' },
-  WELCOME15: { type: 'pct', value: 15, min: 1499, label: '15% off on orders above ₹1,499' },
+  WELCOME15: { type: 'pct', value: 15, min: 1499, maxDiscount: 600, label: '15% off (up to ₹600) on orders above ₹1,499' },
+  CRICKET20: { type: 'pct', value: 20, min: 9999, maxDiscount: 2500, label: '20% off (up to ₹2,500) on tournament orders above ₹9,999' },
 }
 
 export const FREE_SHIP_ABOVE = 999

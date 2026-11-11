@@ -2,16 +2,14 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../context/StoreContext'
 import { formatPrice } from '../lib/utils'
-import { getSettings } from '../lib/db'
-
-const FREE_SHIP_ABOVE = getSettings().freeShipAbove
 import { Bag, X, Sparkles } from './Icons'
 import { Qty } from './Shared'
 
 export default function CartDrawer() {
-  const { cart, cartOpen, setCartOpen, setQty, removeLine, totals } = useStore()
+  const { cart, cartOpen, setCartOpen, setQty, removeLine, totals, settings } = useStore()
   const nav = useNavigate()
   const loc = useLocation()
+  const freeAbove = Number(settings?.freeShipAbove ?? 999)
 
   useEffect(() => setCartOpen(false), [loc.pathname, setCartOpen])
   useEffect(() => {
@@ -22,8 +20,8 @@ export default function CartDrawer() {
   }, [cartOpen, setCartOpen])
 
   if (!cartOpen) return null
-  const remaining = Math.max(0, FREE_SHIP_ABOVE - totals.subtotal)
-  const pctFree = Math.min(100, Math.round((totals.subtotal / FREE_SHIP_ABOVE) * 100))
+  const remaining = totals.shipping === 0 ? 0 : Math.max(0, freeAbove - totals.subtotal)
+  const pctFree = freeAbove <= 0 || totals.shipping === 0 ? 100 : Math.min(100, Math.round((totals.subtotal / freeAbove) * 100))
 
   return (
     <>

@@ -103,12 +103,12 @@ export const api = {
     const qs = new URLSearchParams(params).toString()
     return request(`/orders${qs ? '?' + qs : ''}`)
   },
-  getOrder: (id) => request(`/orders/${id}`),
+  getOrder: (id, phone) => request(`/orders/${id}${phone ? `?phone=${encodeURIComponent(phone)}` : ''}`),
   createOrder: (data) => request('/orders', { method: 'POST', body: JSON.stringify(data) }),
-  updateOrderStatus: (id, status, note) =>
+  updateOrderStatus: (id, status, note, extra = {}) =>
     request(`/orders/${id}/status`, {
       method: 'PATCH',
-      body: JSON.stringify({ status, note }),
+      body: JSON.stringify({ ...(status ? { status } : {}), ...(note ? { note } : {}), ...extra }),
     }),
 
   // Enquiries
@@ -120,58 +120,29 @@ export const api = {
       body: JSON.stringify({ status, adminNotes }),
     }),
 
-  // Payment Gateway (Razorpay & Dummy Mode with seamless offline/unconfigured fallback)
+  // Payment Gateway (Razorpay Live / Test & explicit Offline detection)
   getPaymentConfig: async () => {
     try {
       return await request('/payment/config', { silent: true })
     } catch (err) {
       return {
-        success: true,
+        success: false,
+        offline: true,
         isConfigured: false,
         mode: 'dummy',
         gateway: 'Razorpay',
-        message: 'Dummy simulation active (backend offline or unconfigured)',
+        message: 'Backend unreachable',
       }
     }
   },
-  createPaymentOrder: async (data) => {
-    try {
-      return await request('/payment/create-order', { method: 'POST', body: JSON.stringify(data) })
-    } catch (err) {
-      console.warn('Backend payment order offline/failed, falling back to dummy simulation:', err.message)
-      return {
-        success: true,
-        mode: 'dummy',
-        order_id: `order_sim_${Date.now()}_${Math.floor(100 + Math.random() * 900)}`,
-        amount: data?.amount ? Math.round(Number(data.amount) * 100) : 0,
-        currency: data?.currency || 'INR',
-        key_id: 'rzp_test_dummy',
-        notice: 'Offline simulated dummy mode active',
-      }
-    }
-  },
-  verifyPayment: async (data) => {
-    try {
-      return await request('/payment/verify', { method: 'POST', body: JSON.stringify(data) })
-    } catch (err) {
-      console.warn('Backend payment verify offline/failed, confirming simulated payment:', err.message)
-      return {
-        success: true,
-        verified: true,
-        mode: 'dummy',
-        order: {
-          id: data?.razorpay_order_id || `RS-ORD-${Math.floor(1000 + Math.random() * 9000)}`,
-          paymentMethod: 'Online (Test Mode)',
-          paymentStatus: 'Paid',
-          total: data?.orderDetails?.total || 0,
-        },
-        message: 'Payment simulated successfully in test mode',
-      }
-    }
-  },
+  createPaymentOrder: (data) =>
+    request('/payment/create-order', { method: 'POST', body: JSON.stringify(data) }),
+  verifyPayment: (data) =>
+    request('/payment/verify', { method: 'POST', body: JSON.stringify(data) }),
 
   // Coupons
   getCoupons: () => request('/coupons'),
+  saveCoupons: (coupons) => request('/coupons', { method: 'PUT', body: JSON.stringify({ coupons }) }),
   validateCoupon: (code, amount) => request('/coupons/validate', { method: 'POST', body: JSON.stringify({ code, amount }) }),
 
   // Admin
