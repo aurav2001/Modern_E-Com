@@ -26,6 +26,8 @@ export default function ProductCard({ p, showCat = true }) {
   const cleanUrl = (src) => {
     if (!src || typeof src !== 'string') return '/products/jersey.png'
     let s = src.trim()
+    if (s.startsWith('/9j/') && s.length > 40) return `data:image/jpeg;base64,${s}`
+    if (s.startsWith('iVBORw0KGgo') && s.length > 40) return `data:image/png;base64,${s}`
     if (s === 'data:image/jpeg;base64' || s === 'data:image/png;base64' || s === 'data:image/jpeg;base64,' || s === 'data:image/png;base64,') {
       return '/products/jersey.png'
     }

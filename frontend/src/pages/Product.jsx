@@ -45,9 +45,17 @@ export default function Product() {
 
   const gallery = useMemo(() => {
     if (!p) return []
+    const fix = (u) => {
+      if (!u || typeof u !== 'string') return null
+      const s = u.trim()
+      if (s.startsWith('/9j/') && s.length > 40) return `data:image/jpeg;base64,${s}`
+      if (s.startsWith('iVBORw0KGgo') && s.length > 40) return `data:image/png;base64,${s}`
+      if (s === 'data:image/jpeg;base64' || s === 'data:image/png;base64') return null
+      return s
+    }
     const c = p.colors?.find((x) => x.name === color)
-    const colorImgs = c ? (Array.isArray(c.images) && c.images.length ? c.images : (c.image ? [c.image] : [])) : []
-    const baseGallery = Array.isArray(p.gallery) && p.gallery.length ? p.gallery : (p.image ? [p.image] : [])
+    const colorImgs = (c ? (Array.isArray(c.images) && c.images.length ? c.images : (c.image ? [c.image] : [])) : []).map(fix).filter(Boolean)
+    const baseGallery = (Array.isArray(p.gallery) && p.gallery.length ? p.gallery : (p.image ? [p.image] : [])).map(fix).filter(Boolean)
     return [...new Set([...colorImgs, ...baseGallery])].slice(0, 8)
   }, [p, color])
   useEffect(() => setImg(0), [color])

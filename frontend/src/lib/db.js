@@ -160,6 +160,13 @@ export function cleanProductImg(rawImg, fallback = '/products/jersey.png') {
   if (img.startsWith('http://rishikarsports.com/')) {
     img = img.replace('http://rishikarsports.com', '')
   }
+  // Restore bare base64 payloads that lost their data: prefix (avoids 414 Request-URI Too Long)
+  if (img.startsWith('/9j/') && img.length > 40) {
+    return `data:image/jpeg;base64,${img}`
+  }
+  if (img.startsWith('iVBORw0KGgo') && img.length > 40) {
+    return `data:image/png;base64,${img}`
+  }
   // Detect broken base64 header without payload
   if (img === 'data:image/jpeg;base64' || img === 'data:image/png;base64' || img === 'data:image/jpeg;base64,' || img === 'data:image/png;base64,') {
     return fallback
@@ -184,7 +191,7 @@ export const getProducts = () => {
   const list = (cached && Array.isArray(cached) && cached.length > 0) ? cached : baseProducts
   return list.map((p) => {
     const baseP = baseProducts.find((b) => b.slug === p.slug || b.id === p.id)
-    const baseImg = baseP?.image && !baseP.image.startsWith('data:image/jpeg;base64') || (baseP?.image?.length > 30) ? baseP.image : '/products/jersey.png'
+    const baseImg = baseP?.image && (!baseP.image.startsWith('data:image/jpeg;base64') || baseP.image.length > 30) ? baseP.image : '/products/jersey.png'
 
     const img = cleanProductImg(p.image, baseImg)
     const rawGallery = Array.isArray(p.gallery) && p.gallery.length ? p.gallery : (baseP?.gallery || [])
@@ -192,7 +199,14 @@ export const getProducts = () => {
       const baseG = baseP?.gallery?.[idx] || baseImg
       return cleanProductImg(g, baseG)
     })
-    return { ...p, image: img, gallery: gallery.length ? gallery : [img] }
+    const colors = Array.isArray(p.colors)
+      ? p.colors.map((c) => ({
+          ...c,
+          ...(c.image ? { image: cleanProductImg(c.image, img) } : {}),
+          ...(Array.isArray(c.images) ? { images: c.images.map((ci) => cleanProductImg(ci, img)) } : {}),
+        }))
+      : p.colors
+    return { ...p, image: img, gallery: gallery.length ? gallery : [img], ...(colors ? { colors } : {}) }
   })
 }
 export function saveProducts(list) {
