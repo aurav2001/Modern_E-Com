@@ -163,8 +163,11 @@ export const api = {
     } catch {}
   },
   getAdminStats: () => request('/admin/stats'),
+  getAdminUsers: () => request('/admin/users'),
+  deleteAdminUser: (email) => request(`/admin/users/${encodeURIComponent(email)}`, { method: 'DELETE' }),
   getSettings: () => request('/admin/settings'),
   saveSettings: (settings) => request('/admin/settings', { method: 'PUT', body: JSON.stringify(settings) }),
+  testWhatsApp: (payload) => request('/admin/whatsapp/test', { method: 'POST', body: JSON.stringify(payload) }),
 
   // Rate list
   getRateList: () => request('/rate-list'),

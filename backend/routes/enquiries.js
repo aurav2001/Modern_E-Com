@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { db } from '../db.js'
 import { requireAdmin } from '../middleware/auth.js'
 import { sendEnquiryEmail } from '../utils/mailer.js'
+import { sendEnquiryWhatsAppNotification } from '../utils/whatsapp.js'
 import { sanitizeString, enquiryRateLimiter } from '../middleware/security.js'
 
 export const enquiryRouter = Router()
@@ -52,6 +53,11 @@ enquiryRouter.post('/', enquiryRateLimiter, (req, res) => {
     // Trigger email notification to admin & confirmation to customer
     sendEnquiryEmail(newEnquiry).catch((err) => {
       console.warn('[Mailer] Enquiry notification failed:', err.message)
+    })
+
+    // Trigger WhatsApp notification asynchronously
+    sendEnquiryWhatsAppNotification(newEnquiry).catch((err) => {
+      console.warn('[WhatsApp] Enquiry notification failed:', err.message)
     })
 
     res.status(201).json({

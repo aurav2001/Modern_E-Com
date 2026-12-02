@@ -154,29 +154,45 @@ export function deleteSubCategory(catSlug, subSlug) {
 }
 
 // ── Products ──────────────────────────────────────────────
+export function cleanProductImg(rawImg, fallback = '/products/jersey.png') {
+  if (!rawImg || typeof rawImg !== 'string') return fallback
+  let img = rawImg.trim()
+  if (img.startsWith('http://rishikarsports.com/')) {
+    img = img.replace('http://rishikarsports.com', '')
+  }
+  // Detect broken base64 header without payload
+  if (img === 'data:image/jpeg;base64' || img === 'data:image/png;base64' || img === 'data:image/jpeg;base64,' || img === 'data:image/png;base64,') {
+    return fallback
+  }
+  // If data URL, ensure valid payload exists and NEVER split on comma
+  if (img.startsWith('data:')) {
+    const comma = img.indexOf(',')
+    if (comma !== -1 && img.length > comma + 10) {
+      return img
+    }
+    return fallback
+  }
+  // If multiple comma-separated URLs, take the first
+  if (img.includes(',')) {
+    img = img.split(',')[0].trim()
+  }
+  return img || fallback
+}
+
 export const getProducts = () => {
   const cached = loadLS(KEYS.products, null)
   const list = (cached && Array.isArray(cached) && cached.length > 0) ? cached : baseProducts
   return list.map((p) => {
-    let img = p.image || ''
-    if (typeof img === 'string') {
-      if (img.startsWith('http://rishikarsports.com/')) {
-        img = img.replace('http://rishikarsports.com', '')
-      }
-      if (img.includes(',')) {
-        img = img.split(',')[0].trim()
-      }
-    }
-    const gallery = (p.gallery || []).map((g) => {
-      if (typeof g === 'string') {
-        let cleanG = g
-        if (cleanG.startsWith('http://rishikarsports.com/')) cleanG = cleanG.replace('http://rishikarsports.com', '')
-        if (cleanG.includes(',')) cleanG = cleanG.split(',')[0].trim()
-        return cleanG
-      }
-      return g
+    const baseP = baseProducts.find((b) => b.slug === p.slug || b.id === p.id)
+    const baseImg = baseP?.image && !baseP.image.startsWith('data:image/jpeg;base64') || (baseP?.image?.length > 30) ? baseP.image : '/products/jersey.png'
+
+    const img = cleanProductImg(p.image, baseImg)
+    const rawGallery = Array.isArray(p.gallery) && p.gallery.length ? p.gallery : (baseP?.gallery || [])
+    const gallery = rawGallery.map((g, idx) => {
+      const baseG = baseP?.gallery?.[idx] || baseImg
+      return cleanProductImg(g, baseG)
     })
-    return { ...p, image: img || '/products/jersey.png', gallery: gallery.length ? gallery : [img || '/products/jersey.png'] }
+    return { ...p, image: img, gallery: gallery.length ? gallery : [img] }
   })
 }
 export function saveProducts(list) {
@@ -285,8 +301,10 @@ export const getUsers = () => {
   return unique
 }
 export function deleteUser(email) {
-  const list = getUsers().filter((u) => u.email.toLowerCase() !== String(email).toLowerCase())
+  const cleanEmail = String(email).toLowerCase().trim()
+  const list = getUsers().filter((u) => String(u.email || '').toLowerCase().trim() !== cleanEmail)
   saveLS(KEYS.users, list)
+  api.deleteAdminUser(email).catch(() => {})
   notify()
   return list
 }
@@ -295,6 +313,32 @@ export function cleanDuplicateUsers() {
   saveLS(KEYS.users, list)
   notify()
   return list
+}
+export async function syncUsersFromServer() {
+  try {
+    const res = await api.getAdminUsers()
+    if (res?.success && Array.isArray(res.data)) {
+      const local = getUsers()
+      const map = new Map()
+      local.forEach((u) => {
+        if (u && u.email) map.set(String(u.email).toLowerCase().trim(), u)
+      })
+      res.data.forEach((srv) => {
+        if (srv && srv.email) {
+          const em = String(srv.email).toLowerCase().trim()
+          const prev = map.get(em) || {}
+          map.set(em, { ...prev, ...srv })
+        }
+      })
+      const merged = Array.from(map.values())
+      saveLS(KEYS.users, merged)
+      notify()
+      return merged
+    }
+  } catch (err) {
+    console.warn('[Sync Users Notice]', err.message)
+  }
+  return getUsers()
 }
 
 // ── Enquiries (bulk quote + contact form) ─────────────────

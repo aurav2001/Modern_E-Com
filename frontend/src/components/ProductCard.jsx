@@ -25,7 +25,15 @@ export default function ProductCard({ p, showCat = true }) {
   const cat = Array.isArray(p.subs) ? p.subs.map(subMeta).find(Boolean) : null
   const cleanUrl = (src) => {
     if (!src || typeof src !== 'string') return '/products/jersey.png'
-    return src.includes(',') ? src.split(',')[0].trim() : src
+    let s = src.trim()
+    if (s === 'data:image/jpeg;base64' || s === 'data:image/png;base64' || s === 'data:image/jpeg;base64,' || s === 'data:image/png;base64,') {
+      return '/products/jersey.png'
+    }
+    if (s.startsWith('data:')) {
+      const comma = s.indexOf(',')
+      return comma !== -1 && s.length > comma + 10 ? s : '/products/jersey.png'
+    }
+    return s.includes(',') ? s.split(',')[0].trim() : s
   }
   const displayedMain = cleanUrl(activeImg || p.image)
   const cleanAlt = alt ? cleanUrl(alt) : null

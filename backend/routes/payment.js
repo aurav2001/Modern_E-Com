@@ -3,6 +3,7 @@ import crypto from 'crypto'
 import Razorpay from 'razorpay'
 import { db } from '../db.js'
 import { sendOrderConfirmationEmail } from '../utils/mailer.js'
+import { sendOrderWhatsAppNotification } from '../utils/whatsapp.js'
 import { sanitizeString, paymentRateLimiter } from '../middleware/security.js'
 import { computeOrderPricing, computeCartFingerprint, PricingValidationError } from '../utils/pricing.js'
 
@@ -410,6 +411,11 @@ paymentRouter.post('/verify', paymentRateLimiter, async (req, res) => {
     // Send confirmation email asynchronously
     sendOrderConfirmationEmail(createdOrder).catch((err) =>
       console.error('[Payment Email Error]', err.message)
+    )
+
+    // Send WhatsApp confirmation asynchronously
+    sendOrderWhatsAppNotification(createdOrder).catch((err) =>
+      console.warn('[Payment WhatsApp Error]', err.message)
     )
 
     res.json({

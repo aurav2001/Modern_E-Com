@@ -91419,6 +91419,305 @@ async function sendWelcomeEmail(user) {
   });
 }
 
+// utils/whatsapp.js
+function normalizeWhatsAppPhone(rawPhone) {
+  if (!rawPhone) return "";
+  let digits = String(rawPhone).replace(/\D/g, "");
+  if (digits.length === 10) {
+    digits = "91" + digits;
+  } else if (digits.startsWith("0") && digits.length === 11) {
+    digits = "91" + digits.slice(1);
+  }
+  return digits;
+}
+function getWhatsAppConfig() {
+  const settings = db.getSettings() || {};
+  const wa = settings.whatsapp || {};
+  const provider = wa.provider || process.env.WHATSAPP_PROVIDER || "callmebot";
+  const enabled = wa.enabled !== void 0 ? Boolean(wa.enabled) : process.env.WHATSAPP_ENABLED === "true";
+  return {
+    enabled,
+    provider,
+    // 'greenapi' | 'callmebot' | 'meta' | 'webhook'
+    adminPhone: normalizeWhatsAppPhone(wa.adminPhone || process.env.WHATSAPP_ADMIN_PHONE || settings.phoneIntl || settings.phone || ""),
+    greenApiUrl: (wa.greenApiUrl || process.env.GREEN_API_URL || "https://api.green-api.com").replace(/\/+$/, ""),
+    greenIdInstance: (wa.greenIdInstance || process.env.GREEN_ID_INSTANCE || "").trim(),
+    greenApiToken: (wa.greenApiToken || process.env.GREEN_API_TOKEN || "").trim(),
+    callmebotApiKey: (wa.callmebotApiKey || process.env.CALLMEBOT_API_KEY || "").trim(),
+    metaPhoneNumberId: (wa.metaPhoneNumberId || process.env.META_WA_PHONE_NUMBER_ID || "").trim(),
+    metaToken: (wa.metaToken || process.env.META_WA_ACCESS_TOKEN || "").trim(),
+    webhookUrl: (wa.webhookUrl || process.env.WHATSAPP_WEBHOOK_URL || "").trim(),
+    webhookSecret: (wa.webhookSecret || process.env.WHATSAPP_WEBHOOK_SECRET || "").trim(),
+    notifyOnOrder: wa.notifyOnOrder !== void 0 ? Boolean(wa.notifyOnOrder) : true,
+    notifyOnStatus: wa.notifyOnStatus !== void 0 ? Boolean(wa.notifyOnStatus) : true,
+    notifyOnEnquiry: wa.notifyOnEnquiry !== void 0 ? Boolean(wa.notifyOnEnquiry) : true
+  };
+}
+async function sendWhatsAppMessage(toPhone, text, meta = {}) {
+  const cfg = getWhatsAppConfig();
+  if (!cfg.enabled && !meta.forceTest) {
+    return { skipped: true, reason: "WhatsApp automation disabled" };
+  }
+  const targetPhone = normalizeWhatsAppPhone(toPhone);
+  if (!targetPhone || targetPhone.length < 10) {
+    return { skipped: true, reason: "Invalid target phone number" };
+  }
+  const provider = meta.provider || cfg.provider;
+  try {
+    if (provider === "greenapi") {
+      const apiUrl = (meta.greenApiUrl || cfg.greenApiUrl || "https://api.green-api.com").replace(/\/+$/, "");
+      const idInstance = (meta.greenIdInstance ?? cfg.greenIdInstance).trim();
+      const apiToken = (meta.greenApiToken ?? cfg.greenApiToken).trim();
+      if (!idInstance || !apiToken) {
+        return { skipped: true, reason: "Green-API idInstance or apiTokenInstance missing" };
+      }
+      const endpoint = `${apiUrl}/waInstance${encodeURIComponent(idInstance)}/sendMessage/${encodeURIComponent(apiToken)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chatId: `${targetPhone}@c.us`,
+          message: text
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || `Green-API HTTP ${res.status}`);
+      }
+      console.log(`\u2705 [WhatsApp:GreenAPI] Sent to +${targetPhone}`);
+      return { success: true, provider: "greenapi", to: targetPhone, response: data };
+    }
+    if (provider === "callmebot") {
+      const apiKey = (meta.callmebotApiKey ?? cfg.callmebotApiKey).trim();
+      const destPhone = normalizeWhatsAppPhone(meta.adminPhone || cfg.adminPhone || targetPhone);
+      if (!apiKey || !destPhone) {
+        return { skipped: true, reason: "CallMeBot API Key or Admin Phone missing" };
+      }
+      const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent("+" + destPhone)}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, { method: "GET" });
+      const body = await res.text();
+      if (!res.ok) {
+        throw new Error(`CallMeBot HTTP ${res.status}: ${body.slice(0, 120)}`);
+      }
+      console.log(`\u2705 [WhatsApp:CallMeBot] Sent to +${destPhone}`);
+      return { success: true, provider: "callmebot", to: destPhone, response: body.slice(0, 200) };
+    }
+    if (provider === "meta") {
+      const phoneNumberId = (meta.metaPhoneNumberId ?? cfg.metaPhoneNumberId).trim();
+      const token = (meta.metaToken ?? cfg.metaToken).trim();
+      if (!phoneNumberId || !token) {
+        return { skipped: true, reason: "Meta Phone Number ID or Access Token missing" };
+      }
+      const endpoint = `https://graph.facebook.com/v20.0/${encodeURIComponent(phoneNumberId)}/messages`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: targetPhone,
+          type: "text",
+          text: { preview_url: true, body: text }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `Meta API HTTP ${res.status}`);
+      }
+      console.log(`\u2705 [WhatsApp:Meta] Sent to +${targetPhone}`);
+      return { success: true, provider: "meta", to: targetPhone, response: data };
+    }
+    if (provider === "webhook") {
+      const webhookUrl = (meta.webhookUrl ?? cfg.webhookUrl).trim();
+      if (!webhookUrl) {
+        return { skipped: true, reason: "Webhook URL missing" };
+      }
+      const headers = { "Content-Type": "application/json" };
+      if (cfg.webhookSecret) {
+        headers["x-webhook-secret"] = cfg.webhookSecret;
+      }
+      const res = await fetch(webhookUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          event: meta.event || "notification",
+          phone: targetPhone,
+          countryCode: "91",
+          message: text,
+          orderId: meta.orderId || void 0,
+          status: meta.status || void 0,
+          customerName: meta.customerName || void 0,
+          timestamp: (/* @__PURE__ */ new Date()).toISOString()
+        })
+      });
+      const body = await res.text();
+      if (!res.ok) {
+        throw new Error(`Webhook HTTP ${res.status}: ${body.slice(0, 120)}`);
+      }
+      console.log(`\u2705 [WhatsApp:Webhook] Triggered for +${targetPhone}`);
+      return { success: true, provider: "webhook", to: targetPhone, response: body.slice(0, 200) };
+    }
+    return { skipped: true, reason: `Unknown provider: ${provider}` };
+  } catch (err) {
+    console.warn(`\u26A0\uFE0F [WhatsApp:${provider}] Failed:`, err.message);
+    return { success: false, provider, error: err.message };
+  }
+}
+function buildOrderPlacedMessage(order, { forAdmin = false } = {}) {
+  const cust = order.customer || order.address || {};
+  const name2 = cust.name || "Customer";
+  const itemsList = (order.items || []).slice(0, 5).map((it) => `  \u2022 ${it.name}${it.size ? ` (${it.size})` : ""} \xD7 ${it.qty} \u2014 \u20B9${Number(it.price || 0) * (it.qty || 1)}`).join("\n");
+  const more = (order.items || []).length > 5 ? `
+  _+ ${order.items.length - 5} more item(s)_` : "";
+  if (forAdmin) {
+    return [
+      `*RISHIKAR SPORTS \u2022 NEW ORDER*`,
+      `_Order #${order.id}_`,
+      `\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500`,
+      `\u25B8 *Customer:* ${name2}`,
+      `\u25B8 *Phone:* ${cust.phone || "N/A"}`,
+      `\u25B8 *Location:* ${[cust.city, cust.state].filter(Boolean).join(", ") || "N/A"}`,
+      `\u25B8 *Total:* \u20B9${order.total} (${order.paymentMethod || "COD"} \u2022 ${order.paymentStatus || "Pending"})`,
+      ``,
+      `*Items*`,
+      `${itemsList}${more}`
+    ].join("\n");
+  }
+  return [
+    `*RISHIKAR SPORTS*`,
+    `_Order Confirmed \u2022 #${order.id}_`,
+    `\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500`,
+    `Hi *${name2}*,`,
+    ``,
+    `Thank you for your order! We have received it and started processing.`,
+    `\u25B8 *Total:* \u20B9${order.total} (${order.paymentMethod || "COD"})`,
+    `\u25B8 *Status:* ${order.status || "Placed"}`,
+    ...order.expectedDelivery ? [`\u25B8 *Est. Delivery:* ${order.expectedDelivery}`] : [],
+    ``,
+    `*Order Summary*`,
+    `${itemsList}${more}`,
+    ``,
+    `\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500`,
+    `Track Order \u2192 https://rishikarsports.com/track`,
+    `Support: +91 6299094402`
+  ].join("\n");
+}
+function buildOrderStatusMessage(order) {
+  const cust = order.customer || order.address || {};
+  const name2 = cust.name || "Customer";
+  const status = order.status || "Updated";
+  const lines = [
+    `*RISHIKAR SPORTS*`,
+    `_Order Update \u2022 #${order.id}_`,
+    `\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500`,
+    `Hi *${name2}*,`,
+    ``,
+    `Your order status has been updated:`,
+    `\u25B8 *Status:* ${status}`
+  ];
+  if (order.courier || order.trackingNumber) {
+    lines.push(``, `*Courier & Tracking*`);
+    if (order.courier) lines.push(`\u25B8 *Partner:* ${order.courier}`);
+    if (order.trackingNumber) lines.push(`\u25B8 *AWB #:* *${order.trackingNumber}*`);
+  }
+  if (order.expectedDelivery && status !== "Delivered" && status !== "Cancelled") {
+    lines.push(`\u25B8 *Est. Delivery:* ${order.expectedDelivery}`);
+  }
+  lines.push(
+    ``,
+    `\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500`,
+    `Track Live \u2192 https://rishikarsports.com/track`,
+    `_Thank you for choosing Rishikar Sports!_`
+  );
+  return lines.join("\n");
+}
+async function sendOrderWhatsAppNotification(order) {
+  const cfg = getWhatsAppConfig();
+  if (!cfg.enabled || !cfg.notifyOnOrder) return;
+  const custPhone = order?.customer?.phone || order?.address?.phone;
+  const tasks = [];
+  if (cfg.provider === "callmebot") {
+    if (cfg.adminPhone) {
+      tasks.push(
+        sendWhatsAppMessage(cfg.adminPhone, buildOrderPlacedMessage(order, { forAdmin: true }), {
+          event: "order_placed_admin",
+          orderId: order.id
+        })
+      );
+    }
+  } else {
+    if (custPhone) {
+      tasks.push(
+        sendWhatsAppMessage(custPhone, buildOrderPlacedMessage(order), {
+          event: "order_placed",
+          orderId: order.id,
+          customerName: order?.customer?.name
+        })
+      );
+    }
+    if (cfg.adminPhone) {
+      tasks.push(
+        sendWhatsAppMessage(cfg.adminPhone, buildOrderPlacedMessage(order, { forAdmin: true }), {
+          event: "order_placed_admin",
+          orderId: order.id
+        })
+      );
+    }
+  }
+  await Promise.allSettled(tasks);
+}
+async function sendOrderStatusWhatsApp(order) {
+  const cfg = getWhatsAppConfig();
+  if (!cfg.enabled || !cfg.notifyOnStatus) return;
+  const custPhone = order?.customer?.phone || order?.address?.phone;
+  if (!custPhone && cfg.provider !== "callmebot") return;
+  const target = cfg.provider === "callmebot" ? cfg.adminPhone : custPhone;
+  if (!target) return;
+  const msg = buildOrderStatusMessage(order);
+  await sendWhatsAppMessage(target, msg, {
+    event: "order_status_updated",
+    orderId: order.id,
+    status: order.status,
+    customerName: order?.customer?.name
+  });
+}
+async function sendEnquiryWhatsAppNotification(enquiry) {
+  const cfg = getWhatsAppConfig();
+  if (!cfg.enabled || !cfg.notifyOnEnquiry) return;
+  const tasks = [];
+  if (cfg.adminPhone) {
+    const adminMsg = `\u{1F4E9} *NEW BULK ENQUIRY (${enquiry.id})*
+Name: ${enquiry.name}
+Phone: ${enquiry.phone}
+Sport: ${enquiry.sport || "Cricket"} \xB7 Qty: ${enquiry.qty || enquiry.quantity || 11}
+` + (enquiry.notes ? `Notes: ${enquiry.notes}` : "");
+    tasks.push(
+      sendWhatsAppMessage(cfg.adminPhone, adminMsg, {
+        event: "enquiry_admin",
+        customerName: enquiry.name
+      })
+    );
+  }
+  if (cfg.provider !== "callmebot" && enquiry.phone) {
+    const custMsg = `Hi ${enquiry.name}, \u{1F64F}
+
+We received your bulk kit enquiry (*${enquiry.id}*) at *Rishikar Sports*.
+Our design & production team will contact you shortly with a custom quote!
+
+Call/WhatsApp: +91 6299094402`;
+    tasks.push(
+      sendWhatsAppMessage(enquiry.phone, custMsg, {
+        event: "enquiry_customer",
+        customerName: enquiry.name
+      })
+    );
+  }
+  await Promise.allSettled(tasks);
+}
+
 // middleware/security.js
 var rateLimitStores = /* @__PURE__ */ new Map();
 setInterval(() => {
@@ -91838,6 +92137,9 @@ orderRouter.post("/", orderRateLimiter, (req, res) => {
     sendOrderConfirmationEmail(newOrder).catch((err) => {
       console.warn("[Mailer] Order notification failed:", err.message);
     });
+    sendOrderWhatsAppNotification(newOrder).catch((err) => {
+      console.warn("[WhatsApp] Order notification failed:", err.message);
+    });
     res.status(201).json({
       success: true,
       message: "Order placed successfully",
@@ -91876,6 +92178,9 @@ orderRouter.patch("/:id/status", requireAdmin, (req, res) => {
       order.paymentStatus = "Paid";
     }
     db.upsertOrder(order);
+    sendOrderStatusWhatsApp(order).catch((err) => {
+      console.warn("[WhatsApp] Status update failed:", err.message);
+    });
     res.json({ success: true, message: "Order status updated", data: order });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -91922,6 +92227,9 @@ enquiryRouter.post("/", enquiryRateLimiter, (req, res) => {
     db.saveEnquiries(list);
     sendEnquiryEmail(newEnquiry).catch((err) => {
       console.warn("[Mailer] Enquiry notification failed:", err.message);
+    });
+    sendEnquiryWhatsAppNotification(newEnquiry).catch((err) => {
+      console.warn("[WhatsApp] Enquiry notification failed:", err.message);
     });
     res.status(201).json({
       success: true,
@@ -92084,6 +92392,7 @@ adminRouter.get("/settings", (req, res) => {
     const isAdmin = isAdminRequest(req);
     if (!isAdmin) {
       delete settings.adminPin;
+      delete settings.whatsapp;
     }
     res.json({ success: true, data: settings });
   } catch (err) {
@@ -92096,6 +92405,82 @@ adminRouter.put("/settings", requireAdmin, (req, res) => {
     const updated = { ...current, ...req.body };
     db.saveSettings(updated);
     res.json({ success: true, message: "Settings saved", data: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+adminRouter.get("/users", requireAdmin, (req, res) => {
+  try {
+    const rawUsers = db.getUsers();
+    const users = (Array.isArray(rawUsers) ? rawUsers : []).map((u) => {
+      const { password, ...safeUser } = u;
+      return safeUser;
+    });
+    res.json({
+      success: true,
+      count: users.length,
+      data: users
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+adminRouter.delete("/users/:email", requireAdmin, (req, res) => {
+  try {
+    const { email } = req.params;
+    if (!email) return res.status(400).json({ success: false, message: "Email is required" });
+    const cleanEmail = decodeURIComponent(email).toLowerCase().trim();
+    const rawUsers = db.getUsers();
+    const filtered = (Array.isArray(rawUsers) ? rawUsers : []).filter(
+      (u) => (u.email || "").toLowerCase().trim() !== cleanEmail
+    );
+    db.saveUsers(filtered);
+    res.json({ success: true, message: `Customer ${cleanEmail} removed successfully` });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+adminRouter.post("/whatsapp/test", requireAdmin, async (req, res) => {
+  try {
+    const {
+      phone,
+      message,
+      provider,
+      greenApiUrl,
+      greenIdInstance,
+      greenApiToken,
+      callmebotApiKey,
+      metaPhoneNumberId,
+      metaToken,
+      webhookUrl,
+      adminPhone
+    } = req.body || {};
+    const target = phone || adminPhone;
+    if (!target) {
+      return res.status(400).json({ success: false, message: "Test phone number is required" });
+    }
+    const text = message || "*RISHIKAR SPORTS*\n_Test Notification_\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nAapka WhatsApp integration bilkul sahi kaam kar raha hai!";
+    const result = await sendWhatsAppMessage(target, text, {
+      forceTest: true,
+      provider,
+      greenApiUrl,
+      greenIdInstance,
+      greenApiToken,
+      callmebotApiKey,
+      metaPhoneNumberId,
+      metaToken,
+      webhookUrl,
+      adminPhone: target,
+      event: "admin_test"
+    });
+    if (result?.success) {
+      return res.json({ success: true, message: `Test WhatsApp message sent via ${result.provider}!`, data: result });
+    }
+    return res.status(400).json({
+      success: false,
+      message: result?.error || result?.reason || "WhatsApp test message failed",
+      data: result
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -94408,6 +94793,9 @@ paymentRouter.post("/verify", paymentRateLimiter, async (req, res) => {
     }
     sendOrderConfirmationEmail(createdOrder).catch(
       (err) => console.error("[Payment Email Error]", err.message)
+    );
+    sendOrderWhatsAppNotification(createdOrder).catch(
+      (err) => console.warn("[Payment WhatsApp Error]", err.message)
     );
     res.json({
       success: true,

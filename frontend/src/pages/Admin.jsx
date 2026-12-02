@@ -18,6 +18,59 @@ const CATS = db.getCategories().cats
 const fmtDate = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })
 const fmtTime = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
+function toWaPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '')
+  if (!digits) return ''
+  return digits.length === 10 ? `91${digits}` : digits
+}
+
+function buildOrderWhatsAppUrl(o) {
+  const phone = toWaPhone(o?.address?.phone || o?.customer?.phone || o?.phone)
+  if (!phone) return null
+  const name = o?.address?.name || o?.customer?.name || 'Customer'
+  const status = o?.status || 'Placed'
+  const itemsText = (o?.items || [])
+    .slice(0, 5)
+    .map((it) => `  • ${it.name}${it.size ? ` (${it.size})` : ''} × ${it.qty} — ₹${Number(it.price || 0) * (it.qty || 1)}`)
+    .join('\n')
+  const more = (o?.items || []).length > 5 ? `\n  _+ ${o.items.length - 5} more item(s)_` : ''
+
+  const lines = [
+    `*RISHIKAR SPORTS*`,
+    `_Order Update • #${o.id}_`,
+    `────────────────────`,
+    `Hi *${name}*,`,
+    ``,
+    `Here is the latest update on your order:`,
+    `▸ *Status:* ${status}`,
+    `▸ *Total:* ₹${o.total} (${formatPaymentLabel(o)} • ${o.paymentStatus || 'Pending'})`,
+  ]
+
+  if (o.expectedDelivery && status !== 'Delivered' && status !== 'Cancelled') {
+    lines.push(`▸ *Est. Delivery:* ${o.expectedDelivery}`)
+  }
+
+  if (itemsText) {
+    lines.push(``, `*Order Summary*`, `${itemsText}${more}`)
+  }
+
+  if (o.courier || o.trackingNumber) {
+    lines.push(``, `*Courier & Tracking*`)
+    if (o.courier) lines.push(`▸ *Partner:* ${o.courier}`)
+    if (o.trackingNumber) lines.push(`▸ *AWB #:* *${o.trackingNumber}*`)
+  }
+
+  lines.push(
+    ``,
+    `────────────────────`,
+    `Track Order → https://rishikarsports.com/track`,
+    `Support: +91 6299094402`,
+    `_Thank you for shopping with Rishikar Sports!_`
+  )
+
+  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`
+}
+
 // re-render whenever the local db changes
 function useDb() {
   const [, bump] = useState(0)
@@ -54,6 +107,7 @@ export default function Admin() {
   useEffect(() => {
     if (authed) {
       syncOrdersFromServer().catch(() => {})
+      db.syncUsersFromServer().catch(() => {})
     }
   }, [authed])
 
@@ -311,6 +365,18 @@ function Orders() {
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                         <button className="btn btn--sm btn--ghost" onClick={() => setOpen(o)}>View</button>
+                        {buildOrderWhatsAppUrl(o) && (
+                          <a
+                            className="btn btn--sm btn--outline"
+                            href={buildOrderWhatsAppUrl(o)}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ color: '#15803d', borderColor: '#bbf7d0', background: '#f0fdf4' }}
+                            title="Send order status update on WhatsApp"
+                          >
+                            📲 WhatsApp
+                          </a>
+                        )}
                         <button className="btn btn--sm btn--outline" onClick={() => { if (!openOrderInvoice(o)) toast('Allow pop-ups to print invoice', { tone: 'error' }) }} title="Print / Download Invoice">
                           <Printer width={13} height={13} /> Invoice
                         </button>
@@ -567,16 +633,17 @@ function Orders() {
                 <Printer width={14} height={14} /> Print / Download Invoice
               </button>
               <a className="btn btn--accent btn--sm" href={`tel:${open.address?.phone}`}>Call customer</a>
-              <a
-                className="btn btn--outline btn--sm"
-                href={`https://wa.me/91${open.address?.phone}?text=${encodeURIComponent(
-                  `Hi ${open.address?.name}, your Rishikar Sports order #${open.id} status is: ${open.status || 'Placed'}.${open.courier ? ` Shipped via ${open.courier} (AWB: ${open.trackingNumber}).` : ''}${open.expectedDelivery ? ` Expected delivery by ${open.expectedDelivery}.` : ''}`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                WhatsApp update
-              </a>
+              {buildOrderWhatsAppUrl(open) && (
+                <a
+                  className="btn btn--outline btn--sm"
+                  style={{ color: '#15803d', borderColor: '#bbf7d0', background: '#f0fdf4' }}
+                  href={buildOrderWhatsAppUrl(open)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  📲 Send WhatsApp Update
+                </a>
+              )}
               <button className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto', color: 'var(--sale)' }} onClick={() => { if (confirm('Delete this order permanently?')) { db.deleteOrder(open.id); setOpen(null) } }}><Trash width={14} height={14} /> Delete</button>
             </div>
           </div>
@@ -1190,7 +1257,7 @@ function Products() {
                   <td>
                     <div className="aprod">
                       <img
-                        src={(typeof p.image === 'string' && p.image.includes(',')) ? p.image.split(',')[0].trim() : (p.image || '/products/jersey.png')}
+                        src={db.cleanProductImg ? db.cleanProductImg(p.image) : (p.image || '/products/jersey.png')}
                         onError={(e) => { e.currentTarget.src = '/products/jersey.png' }}
                         alt=""
                       />
@@ -2086,7 +2153,18 @@ function Enquiries() {
               )}
               {e.message && <p className="small" style={{ marginTop: 10 }}>{e.message}</p>}
               <div className="aenq__foot">
-                {e.phone && <a className="btn btn--sm btn--accent" href={`https://wa.me/91${e.phone}`} target="_blank" rel="noreferrer">WhatsApp {e.phone}</a>}
+                {e.phone && (
+                  <a
+                    className="btn btn--sm btn--accent"
+                    href={`https://wa.me/${toWaPhone(e.phone)}?text=${encodeURIComponent(
+                      `*RISHIKAR SPORTS*\n_Bulk Enquiry • ${e.id}_\n────────────────────\nHi *${e.name || 'there'}*,\n\nThank you for your custom sportswear enquiry with *Rishikar Sports*.\n\nPlease share your *size breakup* & *logo/design reference* here so we can send your best factory quote!\n\n_Team Rishikar Sports_`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    📲 WhatsApp {e.phone}
+                  </a>
+                )}
                 {e.phone && <a className="btn btn--sm btn--ghost" href={`tel:+91${e.phone}`}>Call</a>}
                 {e.email && <a className="btn btn--sm btn--ghost" href={`mailto:${e.email}`}>{e.email}</a>}
                 <button className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto', color: 'var(--sale)' }} onClick={() => { if (confirm('Delete this enquiry?')) db.deleteEnquiry(e.id) }}><Trash width={14} height={14} /></button>
@@ -2101,69 +2179,302 @@ function Enquiries() {
 
 function Customers() {
   useDb()
+  const { toast } = useStore()
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState('All') // 'All', 'Orders', 'Registered'
+  const [syncing, setSyncing] = useState(false)
+
+  // Auto-sync users on mount
+  useEffect(() => {
+    setSyncing(true)
+    db.syncUsersFromServer().finally(() => setSyncing(false))
+  }, [])
+
+  const handleRefresh = async () => {
+    setSyncing(true)
+    try {
+      const [u, o] = await Promise.all([
+        db.syncUsersFromServer(),
+        syncOrdersFromServer(),
+      ])
+      toast(`Refreshed: ${u?.length || 0} registered accounts, ${o?.length || 0} orders synced`)
+    } catch (err) {
+      toast('Sync failed: ' + err.message, { tone: 'error' })
+    } finally {
+      setSyncing(false)
+    }
+  }
+
   const rawUsers = db.getUsers()
-  // Clean / deduplicate by email
-  const seen = new Set()
-  const users = rawUsers.filter((u) => {
-    if (!u || !u.email) return false
-    const em = String(u.email).toLowerCase().trim()
-    if (seen.has(em)) return false
-    seen.add(em)
+  const orders = db.getOrders()
+
+  // Build unified customer directory
+  const customerMap = new Map()
+
+  // 1. Add all registered accounts
+  rawUsers.forEach((u) => {
+    if (!u) return
+    const email = (u.email || '').toLowerCase().trim()
+    const phone = String(u.phone || '').replace(/\D/g, '').slice(-10)
+    const key = email || (phone ? `phone:${phone}` : null)
+    if (!key) return
+
+    customerMap.set(key, {
+      id: u.id || `usr_${key}`,
+      name: u.name || 'Anonymous',
+      email: email || '',
+      phone: u.phone || '',
+      city: u.city || u.addresses?.[0]?.city || '',
+      state: u.state || u.addresses?.[0]?.state || '',
+      address: u.address || u.addresses?.[0]?.address || '',
+      createdAt: u.createdAt || null,
+      isRegistered: true,
+      orders: 0,
+      spent: 0,
+      lastOrder: null,
+    })
+  })
+
+  // 2. Merge all customers from placed orders (guest checkouts + registered users)
+  orders.forEach((o) => {
+    const cust = o.customer || o.address || {}
+    const email = (cust.email || o.email || '').toLowerCase().trim()
+    const rawPhone = cust.phone || o.phone || ''
+    const cleanPhone = String(rawPhone).replace(/\D/g, '').slice(-10)
+
+    // Lookup matching customer
+    let match = null
+    if (email && customerMap.has(email)) {
+      match = customerMap.get(email)
+    } else if (cleanPhone && customerMap.has(`phone:${cleanPhone}`)) {
+      match = customerMap.get(`phone:${cleanPhone}`)
+    } else {
+      for (const c of customerMap.values()) {
+        if (email && c.email === email) { match = c; break }
+        if (cleanPhone && c.phone && c.phone.replace(/\D/g, '').endsWith(cleanPhone)) { match = c; break }
+      }
+    }
+
+    const orderTotal = Number(o.total || 0)
+    const orderDate = o.placedAt || o.createdAt
+
+    if (match) {
+      match.orders = (match.orders || 0) + 1
+      match.spent = (match.spent || 0) + orderTotal
+      if (!match.phone && rawPhone) match.phone = rawPhone
+      if ((!match.name || match.name === 'Anonymous' || match.name === 'Customer') && cust.name) {
+        match.name = cust.name
+      }
+      if (!match.city && cust.city) match.city = cust.city
+      if (!match.state && cust.state) match.state = cust.state
+      if (!match.address && (cust.address || cust.line1)) match.address = cust.address || cust.line1
+      if (!match.lastOrder || (orderDate && new Date(orderDate) > new Date(match.lastOrder))) {
+        match.lastOrder = orderDate
+      }
+      if (!match.createdAt && orderDate) match.createdAt = orderDate
+    } else {
+      const primaryKey = email || (cleanPhone ? `phone:${cleanPhone}` : `ord_${o.id}`)
+      customerMap.set(primaryKey, {
+        id: `ord_${o.id}`,
+        name: cust.name || 'Customer',
+        email: email || '',
+        phone: rawPhone || '',
+        city: cust.city || '',
+        state: cust.state || '',
+        address: cust.address || cust.line1 || '',
+        createdAt: orderDate || null,
+        isRegistered: false,
+        orders: 1,
+        spent: orderTotal,
+        lastOrder: orderDate,
+      })
+    }
+  })
+
+  // Convert to array and sort by spent descending
+  const allCustomers = Array.from(customerMap.values()).sort((a, b) => (b.spent || 0) - (a.spent || 0) || (b.orders || 0) - (a.orders || 0))
+
+  // Filter by tab
+  const tabFiltered = allCustomers.filter((c) => {
+    if (filter === 'Registered') return c.isRegistered
+    if (filter === 'Orders') return c.orders > 0
     return true
   })
 
-  const orders = db.getOrders()
-  const rows = users.map((u) => {
-    const mine = orders.filter((o) => o.email && u.email && o.email.toLowerCase() === u.email.toLowerCase())
-    return { ...u, orders: mine.length, spent: mine.reduce((a, o) => a + (o.total || 0), 0) }
-  }).sort((a, b) => b.spent - a.spent)
+  // Filter by search query
+  const rows = tabFiltered.filter((c) => {
+    if (!q.trim()) return true
+    const s = q.toLowerCase().trim()
+    return (
+      (c.name && c.name.toLowerCase().includes(s)) ||
+      (c.email && c.email.toLowerCase().includes(s)) ||
+      (c.phone && c.phone.includes(s)) ||
+      (c.city && c.city.toLowerCase().includes(s)) ||
+      (c.state && c.state.toLowerCase().includes(s))
+    )
+  })
 
-  const handleClean = () => {
-    db.cleanDuplicateUsers()
-    window.location.reload()
-  }
-
-  const handleDelete = (email) => {
-    if (confirm(`Delete customer (${email})?`)) {
-      db.deleteUser(email)
+  const handleDelete = (c) => {
+    const identifier = c.email || c.name || c.phone
+    if (confirm(`Remove customer record (${identifier})?`)) {
+      if (c.email) {
+        db.deleteUser(c.email)
+      }
+      toast(`Customer ${identifier} removed`)
     }
   }
+
+  const exportExcel = () => {
+    if (!rows.length) return toast('No customer rows to export', { tone: 'error' })
+    const data = rows.map((c) => ({
+      'Customer Name': c.name,
+      'Email': c.email || '—',
+      'Mobile Phone': c.phone || '—',
+      'Account Type': c.isRegistered ? 'Registered Account' : 'Order Customer',
+      'Total Orders': c.orders,
+      'Total Spent (INR)': c.spent,
+      'City': c.city || '—',
+      'State': c.state || '—',
+      'Full Address': c.address || '—',
+      'Customer Since': c.createdAt ? fmtDate(c.createdAt) : '—',
+      'Last Order Date': c.lastOrder ? fmtDate(c.lastOrder) : '—',
+    }))
+    const ws = XLSX.utils.json_to_sheet(data)
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, 'Customers')
+    XLSX.writeFile(wb, `Rishikar_Sports_Customers_${new Date().toISOString().slice(0, 10)}.xlsx`)
+    toast('Customer directory exported successfully!')
+  }
+
+  const orderCustomerCount = allCustomers.filter((c) => c.orders > 0).length
+  const registeredCount = allCustomers.filter((c) => c.isRegistered).length
 
   return (
     <>
       <header className="admin__head">
         <div>
           <h1>Customers</h1>
-          <p className="muted">{users.length} unique registered {users.length === 1 ? 'account' : 'accounts'}</p>
+          <p className="muted">
+            {allCustomers.length} total {allCustomers.length === 1 ? 'customer' : 'customers'} · {orderCustomerCount} with orders · {registeredCount} registered {registeredCount === 1 ? 'account' : 'accounts'}
+          </p>
         </div>
-        {rawUsers.length > users.length && (
-          <button className="btn btn--sm btn--outline" onClick={handleClean} style={{ color: 'var(--sale)', borderColor: 'var(--sale)' }} title="Click to clear all repeated duplicate records">
-            🧹 Clean Duplicates ({rawUsers.length - users.length} removed)
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button className="btn btn--outline btn--sm" onClick={handleRefresh} disabled={syncing}>
+            {syncing ? 'Syncing…' : '↻ Refresh Customers'}
           </button>
-        )}
+          <button className="btn btn--outline btn--sm" onClick={exportExcel} disabled={!rows.length} title="Export customer directory to Excel">
+            <Download width={14} height={14} /> Export Excel
+          </button>
+        </div>
       </header>
+
+      <div className="atools">
+        <div className="asearch">
+          <Search />
+          <input
+            placeholder="Search by customer name, email, phone, city…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <div className="tabs">
+          <button className={cx('tab', filter === 'All' && 'active')} onClick={() => setFilter('All')}>
+            All ({allCustomers.length})
+          </button>
+          <button className={cx('tab', filter === 'Orders' && 'active')} onClick={() => setFilter('Orders')}>
+            With Orders ({orderCustomerCount})
+          </button>
+          <button className={cx('tab', filter === 'Registered' && 'active')} onClick={() => setFilter('Registered')}>
+            Registered ({registeredCount})
+          </button>
+        </div>
+      </div>
+
       {rows.length === 0 ? (
-        <div className="acard"><p className="muted small" style={{ padding: '24px 0', textAlign: 'center' }}>No customers yet. Sign up on the store to see one here.</p></div>
+        <div className="acard">
+          <p className="muted small" style={{ padding: '28px 0', textAlign: 'center' }}>
+            {allCustomers.length === 0
+              ? 'No customers yet. Placed orders and registered accounts will show up here.'
+              : 'No customers match the current search or filter.'}
+          </p>
+        </div>
       ) : (
         <div className="acard" style={{ padding: 0 }}>
           <div className="atable-wrap">
             <table className="atable">
-              <thead><tr><th>Customer</th><th>Email</th><th>Mobile</th><th>Orders</th><th>Spent</th><th>Joined</th><th></th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Contact</th>
+                  <th>Location</th>
+                  <th>Orders</th>
+                  <th>Total Spent</th>
+                  <th>Customer Since</th>
+                  <th></th>
+                </tr>
+              </thead>
               <tbody>
                 {rows.map((u) => (
-                  <tr key={u.id || u.email}>
-                    <td><div className="aprod"><span className="avatar">{u.name?.[0] || 'U'}</span><b>{u.name || 'Anonymous'}</b></div></td>
-                    <td className="small">{u.email}</td>
-                    <td className="small">{u.phone || '—'}</td>
-                    <td>{u.orders}</td>
-                    <td><b>{formatPrice(u.spent)}</b></td>
+                  <tr key={u.id || u.email || u.phone}>
+                    <td>
+                      <div className="aprod">
+                        <span className="avatar">{u.name?.[0]?.toUpperCase() || 'U'}</span>
+                        <div>
+                          <b>{u.name || 'Anonymous'}</b>
+                          <div style={{ marginTop: 2, display: 'flex', gap: 4 }}>
+                            {u.isRegistered ? (
+                              <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: '#eff6ff', color: '#1d4ed8', fontWeight: 600 }}>Account</span>
+                            ) : (
+                              <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: '#f0fdf4', color: '#15803d', fontWeight: 600 }}>Order Guest</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="small">
+                      <div>{u.email || <span className="muted">No email</span>}</div>
+                      <div className="muted">{u.phone || '—'}</div>
+                    </td>
+                    <td className="small">
+                      {u.city ? (
+                        <>
+                          <b>{u.city}</b>
+                          {u.state && <span className="muted">, {u.state}</span>}
+                        </>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      <b>{u.orders}</b>
+                      {u.lastOrder && (
+                        <div className="muted small" style={{ fontSize: 11 }}>
+                          Last: {fmtDate(u.lastOrder)}
+                        </div>
+                      )}
+                    </td>
+                    <td><b>{formatPrice(u.spent || 0)}</b></td>
                     <td className="small">{u.createdAt ? fmtDate(u.createdAt) : '—'}</td>
-                    <td style={{ textAlign: 'right' }}>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      {toWaPhone(u.phone) && (
+                        <a
+                          className="btn btn--sm btn--ghost"
+                          style={{ color: '#15803d', marginRight: 4 }}
+                          title="Message customer on WhatsApp"
+                          href={`https://wa.me/${toWaPhone(u.phone)}?text=${encodeURIComponent(
+                            `*RISHIKAR SPORTS*\n────────────────────\nHi *${u.name || 'there'}*,\n\nGreetings from *Rishikar Sports*! Let us know how we can assist you with your sportswear or custom team kit order today.\n\nShop: https://rishikarsports.com`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          📲
+                        </a>
+                      )}
                       <button
                         className="btn btn--sm btn--ghost"
                         style={{ color: 'var(--sale)' }}
-                        title="Delete customer"
-                        onClick={() => handleDelete(u.email)}
+                        title="Delete customer record"
+                        onClick={() => handleDelete(u)}
                       >
                         <Trash width={14} height={14} />
                       </button>
@@ -2188,6 +2499,24 @@ function Settings({ onSignOut }) {
   const [nc, setNc] = useState({ code: '', type: 'pct', value: 10, min: 999 })
   const [customFabrics, setCustomFabrics] = useState(() => db.getCustomizerFabrics())
   const [customPackages, setCustomPackages] = useState(() => db.getCustomizerPackages())
+  const [wa, setWa] = useState(() => ({
+    enabled: false,
+    provider: 'greenapi',
+    adminPhone: s.phoneIntl || s.phone || '',
+    greenApiUrl: 'https://api.green-api.com',
+    greenIdInstance: '',
+    greenApiToken: '',
+    callmebotApiKey: '',
+    metaPhoneNumberId: '',
+    metaToken: '',
+    webhookUrl: '',
+    notifyOnOrder: true,
+    notifyOnStatus: true,
+    notifyOnEnquiry: true,
+    ...(s.whatsapp || {}),
+  }))
+  const [waTestPhone, setWaTestPhone] = useState(() => s.whatsapp?.adminPhone || s.phoneIntl || s.phone || '')
+  const [waTesting, setWaTesting] = useState(false)
   const set = (k) => (e) => setS({ ...s, [k]: e.target.value })
 
   useEffect(() => {
@@ -2198,6 +2527,10 @@ function Settings({ onSignOut }) {
           setS(merged)
           if (merged.customizerFabrics) setCustomFabrics(merged.customizerFabrics)
           if (merged.customizerPackages) setCustomPackages(merged.customizerPackages)
+          if (merged.whatsapp) {
+            setWa((prev) => ({ ...prev, ...merged.whatsapp }))
+            if (merged.whatsapp.adminPhone) setWaTestPhone(merged.whatsapp.adminPhone)
+          }
         }
       })
       .catch(() => {})
@@ -2220,6 +2553,37 @@ function Settings({ onSignOut }) {
     e.preventDefault()
     db.saveSettings({ customizerFabrics, customizerPackages })
     toast('✅ Customizer fabric rates and kit package prices saved!')
+  }
+
+  const saveWhatsApp = (e) => {
+    e.preventDefault()
+    db.saveSettings({ whatsapp: wa })
+    toast('✅ WhatsApp notification settings saved!')
+  }
+
+  const handleTestWhatsApp = async () => {
+    const phone = waTestPhone || wa.adminPhone
+    if (!phone) return toast('Enter a WhatsApp number to test', { tone: 'error' })
+    setWaTesting(true)
+    try {
+      const res = await api.testWhatsApp({
+        phone,
+        provider: wa.provider,
+        adminPhone: wa.adminPhone || phone,
+        greenApiUrl: wa.greenApiUrl,
+        greenIdInstance: wa.greenIdInstance,
+        greenApiToken: wa.greenApiToken,
+        callmebotApiKey: wa.callmebotApiKey,
+        metaPhoneNumberId: wa.metaPhoneNumberId,
+        metaToken: wa.metaToken,
+        webhookUrl: wa.webhookUrl,
+      })
+      toast(res?.message || 'Test WhatsApp message sent!')
+    } catch (err) {
+      toast('WhatsApp test failed: ' + err.message, { tone: 'error' })
+    } finally {
+      setWaTesting(false)
+    }
   }
 
   const addCoupon = (e) => {
@@ -2369,6 +2733,180 @@ function Settings({ onSignOut }) {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      </form>
+
+      {/* ── WhatsApp Notifications (Free Test API & Live API) ── */}
+      <form className="acard" style={{ marginTop: 20 }} onSubmit={saveWhatsApp}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
+              📲 WhatsApp Notifications (Free Testing & Live API)
+            </h3>
+            <p className="muted small" style={{ margin: '4px 0 0' }}>
+              Auto-send WhatsApp alerts on new orders, status updates (Packed/Shipped/Delivered), and bulk enquiries.
+            </p>
+          </div>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer', background: wa.enabled ? '#f0fdf4' : '#f8fafc', border: `1px solid ${wa.enabled ? '#86efac' : '#e2e8f0'}`, padding: '6px 12px', borderRadius: 8, color: wa.enabled ? '#15803d' : '#475569' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(wa.enabled)}
+              onChange={(e) => setWa({ ...wa, enabled: e.target.checked })}
+            />
+            {wa.enabled ? 'Automation Enabled' : 'Enable Automation'}
+          </label>
+        </div>
+
+        <div className="form-grid">
+          <div className="field">
+            <label>WhatsApp API Provider</label>
+            <select className="select" value={wa.provider} onChange={(e) => setWa({ ...wa, provider: e.target.value })}>
+              <option value="greenapi">Green-API (Free Developer Plan — Customer ko bhi msg jayega!)</option>
+              <option value="callmebot">CallMeBot (Free Admin Test Bot)</option>
+              <option value="meta">Meta WhatsApp Cloud API (Official — 1,000 Free/mo)</option>
+              <option value="webhook">Custom Webhook (AiSensy / Interakt / WATI / n8n)</option>
+            </select>
+          </div>
+          <div className="field">
+            <label>Admin Alert WhatsApp Number (with 91)</label>
+            <input
+              className="input"
+              placeholder="e.g. 916299094402"
+              value={wa.adminPhone}
+              onChange={(e) => setWa({ ...wa, adminPhone: e.target.value })}
+            />
+          </div>
+
+          {wa.provider === 'greenapi' && (
+            <>
+              <div className="field">
+                <label>Green-API idInstance</label>
+                <input
+                  className="input"
+                  placeholder="e.g. 7103123456"
+                  value={wa.greenIdInstance || ''}
+                  onChange={(e) => setWa({ ...wa, greenIdInstance: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Green-API apiTokenInstance</label>
+                <input
+                  className="input"
+                  type="password"
+                  placeholder="Paste apiTokenInstance..."
+                  value={wa.greenApiToken || ''}
+                  onChange={(e) => setWa({ ...wa, greenApiToken: e.target.value })}
+                />
+              </div>
+              <div className="field span-2">
+                <label>Green-API Host URL (default: https://api.green-api.com)</label>
+                <input
+                  className="input"
+                  placeholder="https://api.green-api.com"
+                  value={wa.greenApiUrl || 'https://api.green-api.com'}
+                  onChange={(e) => setWa({ ...wa, greenApiUrl: e.target.value })}
+                />
+              </div>
+              <div className="span-2" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: '#166534' }}>
+                <b>Free Green-API Setup (2 Minutes — Customer ko direct msg jayega!):</b>
+                <ol style={{ margin: '6px 0 0 18px', padding: 0, lineHeight: 1.6 }}>
+                  <li><b>green-api.com</b> par free account banayein aur <b>Create Instance → Developer (Free)</b> select karein.</li>
+                  <li>Apne phone ke WhatsApp (<i>Linked Devices</i>) se wahan dikhne wala <b>QR Code scan</b> karein.</li>
+                  <li>Wahan se <b>idInstance</b>, <b>apiTokenInstance</b> aur <b>apiUrl</b> copy karke upar paste karein, <b>Enable Automation</b> tick karein aur Save dabayein!</li>
+                </ol>
+              </div>
+            </>
+          )}
+
+          {wa.provider === 'callmebot' && (
+            <>
+              <div className="field span-2">
+                <label>CallMeBot API Key (Free)</label>
+                <input
+                  className="input"
+                  placeholder="Enter your CallMeBot API key (e.g. 1234567)"
+                  value={wa.callmebotApiKey}
+                  onChange={(e) => setWa({ ...wa, callmebotApiKey: e.target.value })}
+                />
+              </div>
+              <div className="span-2" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '10px 14px', fontSize: 12, color: '#166534' }}>
+                <b>Free CallMeBot Setup (1 Minute):</b>
+                <ol style={{ margin: '6px 0 0 18px', padding: 0, lineHeight: 1.6 }}>
+                  <li>Save <b>+34 644 71 81 99</b> (CallMeBot) in your phone contacts.</li>
+                  <li>Send this exact message on WhatsApp to that number: <code>I allow callmebot to send me messages</code></li>
+                  <li>Within 30 seconds, CallMeBot replies with your free <b>apikey</b>. Paste it above &amp; click Save!</li>
+                  <li><i>Note: Free CallMeBot sends all order/enquiry test alerts to your own registered number above. Customer ke number par automatic bhejne ke liye baad me Meta Cloud API ya Webhook choose karein.</i></li>
+                </ol>
+              </div>
+            </>
+          )}
+
+          {wa.provider === 'meta' && (
+            <>
+              <div className="field">
+                <label>Meta Phone Number ID</label>
+                <input
+                  className="input"
+                  placeholder="e.g. 109876543210123"
+                  value={wa.metaPhoneNumberId}
+                  onChange={(e) => setWa({ ...wa, metaPhoneNumberId: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Meta Permanent Access Token</label>
+                <input
+                  className="input"
+                  type="password"
+                  placeholder="EAAxxxxxxxx..."
+                  value={wa.metaToken}
+                  onChange={(e) => setWa({ ...wa, metaToken: e.target.value })}
+                />
+              </div>
+            </>
+          )}
+
+          {wa.provider === 'webhook' && (
+            <div className="field span-2">
+              <label>Webhook Endpoint URL (POST JSON)</label>
+              <input
+                className="input"
+                placeholder="https://api.aisensy.com/... or https://your-webhook-url"
+                value={wa.webhookUrl}
+                onChange={(e) => setWa({ ...wa, webhookUrl: e.target.value })}
+              />
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 14, fontSize: 13 }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input type="checkbox" checked={wa.notifyOnOrder} onChange={(e) => setWa({ ...wa, notifyOnOrder: e.target.checked })} />
+            New Order Confirmation
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input type="checkbox" checked={wa.notifyOnStatus} onChange={(e) => setWa({ ...wa, notifyOnStatus: e.target.checked })} />
+            Order Status &amp; Tracking Updates
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <input type="checkbox" checked={wa.notifyOnEnquiry} onChange={(e) => setWa({ ...wa, notifyOnEnquiry: e.target.checked })} />
+            Bulk Enquiry Alerts
+          </label>
+        </div>
+
+        <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap', alignItems: 'center', borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+          <button type="submit" className="btn btn--primary"><Check width={14} height={14} /> Save WhatsApp Settings</button>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto', flexWrap: 'wrap' }}>
+            <input
+              className="input input--sm"
+              style={{ width: 170 }}
+              placeholder="Test phone (e.g. 916299094402)"
+              value={waTestPhone}
+              onChange={(e) => setWaTestPhone(e.target.value)}
+            />
+            <button type="button" className="btn btn--outline btn--sm" onClick={handleTestWhatsApp} disabled={waTesting}>
+              {waTesting ? 'Sending…' : '📲 Send Test WhatsApp'}
+            </button>
           </div>
         </div>
       </form>

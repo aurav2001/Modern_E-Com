@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { db } from '../db.js'
 import { requireAdmin, optionalAuth, isAdminRequest } from '../middleware/auth.js'
 import { sendOrderConfirmationEmail } from '../utils/mailer.js'
+import { sendOrderWhatsAppNotification, sendOrderStatusWhatsApp } from '../utils/whatsapp.js'
 import { orderRateLimiter, sanitizeString } from '../middleware/security.js'
 import { computeOrderPricing, PricingValidationError } from '../utils/pricing.js'
 
@@ -208,6 +209,11 @@ orderRouter.post('/', orderRateLimiter, (req, res) => {
       console.warn('[Mailer] Order notification failed:', err.message)
     })
 
+    // Trigger WhatsApp notification asynchronously
+    sendOrderWhatsAppNotification(newOrder).catch((err) => {
+      console.warn('[WhatsApp] Order notification failed:', err.message)
+    })
+
     res.status(201).json({
       success: true,
       message: 'Order placed successfully',
@@ -253,6 +259,12 @@ orderRouter.patch('/:id/status', requireAdmin, (req, res) => {
     }
 
     db.upsertOrder(order)
+
+    // Trigger WhatsApp status/tracking update asynchronously
+    sendOrderStatusWhatsApp(order).catch((err) => {
+      console.warn('[WhatsApp] Status update failed:', err.message)
+    })
+
     res.json({ success: true, message: 'Order status updated', data: order })
   } catch (err) {
     res.status(500).json({ success: false, message: err.message })
