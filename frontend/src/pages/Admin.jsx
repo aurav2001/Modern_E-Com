@@ -108,6 +108,7 @@ export default function Admin() {
     if (authed) {
       syncOrdersFromServer().catch(() => {})
       db.syncUsersFromServer().catch(() => {})
+      db.syncEnquiriesFromServer().catch(() => {})
     }
   }, [authed])
 
@@ -2150,15 +2151,41 @@ function Enquiries() {
   useDb()
   const { toast } = useStore()
   const [filter, setFilter] = useState('All')
+  const [syncing, setSyncing] = useState(false)
+
+  useEffect(() => {
+    setSyncing(true)
+    db.syncEnquiriesFromServer().finally(() => setSyncing(false))
+  }, [])
+
+  const handleRefresh = async () => {
+    setSyncing(true)
+    try {
+      const list = await db.syncEnquiriesFromServer()
+      toast(`Synced ${list.length} enquiries from server`)
+    } catch (err) {
+      toast('Sync failed: ' + err.message, { tone: 'error' })
+    } finally {
+      setSyncing(false)
+    }
+  }
+
   const all = db.getEnquiries()
+  const statuses = [...new Set([...ENQ_STATUS, ...all.map((e) => e.status).filter(Boolean)])]
   const list = all.filter((e) => filter === 'All' || e.status === filter)
   return (
     <>
       <header className="admin__head">
-        <div><h1>Enquiries</h1><p className="muted">Bulk quote requests and contact messages from the site</p></div>
+        <div>
+          <h1>Enquiries</h1>
+          <p className="muted">{all.length} total · Bulk quote requests and contact messages from the site</p>
+        </div>
+        <button className="btn btn--outline btn--sm" onClick={handleRefresh} disabled={syncing}>
+          {syncing ? 'Syncing…' : '↻ Refresh Enquiries'}
+        </button>
       </header>
       <div className="atools">
-        <div className="tabs">{['All', ...ENQ_STATUS].map((s) => <button key={s} className={cx('tab', filter === s && 'active')} onClick={() => setFilter(s)}>{s}</button>)}</div>
+        <div className="tabs">{['All', ...statuses].map((s) => <button key={s} className={cx('tab', filter === s && 'active')} onClick={() => setFilter(s)}>{s}</button>)}</div>
       </div>
       {list.length === 0 ? (
         <div className="acard"><p className="muted small" style={{ padding: '24px 0', textAlign: 'center' }}>No enquiries yet. Submit the form on the Custom Kits page to see one here.</p></div>
@@ -2173,14 +2200,16 @@ function Enquiries() {
                   {e.org && <div className="muted small">{e.org}</div>}
                 </div>
                 <select className="select select--sm" value={e.status} onChange={(ev) => { db.setEnquiryStatus(e.id, ev.target.value); toast('Enquiry updated') }}>
-                  {ENQ_STATUS.map((s) => <option key={s}>{s}</option>)}
+                  {statuses.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </div>
-              {(e.product || e.qty || e.topic) && (
+              {(e.product || e.qty || e.topic || e.fabricPreference || e.budgetPerPiece) && (
                 <div className="aenq__tags">
                   {e.product && <span className="chip">{e.product}</span>}
                   {e.qty && <span className="chip">{e.qty} pcs</span>}
                   {e.topic && <span className="chip">{e.topic}</span>}
+                  {e.fabricPreference && e.fabricPreference !== 'Any' && <span className="chip">{e.fabricPreference}</span>}
+                  {e.budgetPerPiece && e.budgetPerPiece !== 'Standard' && <span className="chip">{e.budgetPerPiece}</span>}
                 </div>
               )}
               {e.message && <p className="small" style={{ marginTop: 10 }}>{e.message}</p>}

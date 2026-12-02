@@ -356,7 +356,54 @@ export async function syncUsersFromServer() {
 }
 
 // ── Enquiries (bulk quote + contact form) ─────────────────
-export const getEnquiries = () => loadLS(KEYS.enquiries, [])
+function normalizeEnquiry(e) {
+  if (!e || typeof e !== 'object') return e
+  const at =
+    typeof e.at === 'number' && Number.isFinite(e.at)
+      ? e.at
+      : e.createdAt
+        ? new Date(e.createdAt).getTime() || Date.now()
+        : Date.now()
+  return {
+    ...e,
+    at,
+    type: e.type || e.sport || 'Bulk Enquiry',
+    org: e.org || (e.teamName && e.teamName !== 'Not specified' ? e.teamName : ''),
+    qty: e.qty ?? e.quantity,
+    message: e.message || e.notes || '',
+  }
+}
+export const getEnquiries = () => {
+  const list = loadLS(KEYS.enquiries, [])
+  return Array.isArray(list) ? list.map(normalizeEnquiry) : []
+}
+export function saveEnquiries(list) {
+  const normalized = (Array.isArray(list) ? list : []).map(normalizeEnquiry)
+  saveLS(KEYS.enquiries, normalized)
+  notify()
+  return normalized
+}
+export async function syncEnquiriesFromServer() {
+  try {
+    const res = await api.getEnquiries()
+    if (res?.success && Array.isArray(res.data)) {
+      const local = getEnquiries()
+      const map = new Map()
+      local.forEach((e) => { if (e?.id) map.set(e.id, normalizeEnquiry(e)) })
+      res.data.forEach((srv) => {
+        if (srv?.id) {
+          const prev = map.get(srv.id) || {}
+          map.set(srv.id, normalizeEnquiry({ ...prev, ...srv }))
+        }
+      })
+      const sorted = Array.from(map.values()).sort((a, b) => (b.at || 0) - (a.at || 0))
+      return saveEnquiries(sorted)
+    }
+  } catch (err) {
+    console.warn('[Sync Enquiries Notice]', err.message)
+  }
+  return getEnquiries()
+}
 export function addEnquiry(e) {
   const list = [{ id: 'ENQ' + Date.now().toString().slice(-8), at: Date.now(), status: 'New', ...e }, ...getEnquiries()]
   saveLS(KEYS.enquiries, list)
