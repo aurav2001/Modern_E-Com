@@ -114,7 +114,7 @@ export default function Admin() {
   if (!authed) return <AdminLogin onDone={() => setAuthed(true)} />
   return (
     <div className="admin">
-      <AdminNav />
+      <AdminNav onSignOut={() => setAuthed(false)} />
       <div className="admin__main" ref={mainRef}>
         {tab === 'dashboard' && <Dashboard />}
         {tab === 'orders' && <Orders />}
@@ -130,10 +130,18 @@ export default function Admin() {
 function AdminLogin({ onDone }) {
   const [pin, setPin] = useState('')
   const [err, setErr] = useState('')
-  const submit = (e) => {
+  const [loading, setLoading] = useState(false)
+  const submit = async (e) => {
     e.preventDefault()
-    if (db.signInAdmin(pin)) return onDone()
-    setErr('Wrong PIN. Default is 1234.')
+    setErr('')
+    setLoading(true)
+    try {
+      const res = await db.signInAdmin(pin)
+      if (res?.success) return onDone()
+      setErr(res?.message || 'Invalid Admin PIN. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
   return (
     <div className="admin-login">
@@ -146,15 +154,17 @@ function AdminLogin({ onDone }) {
           <label>PIN</label>
           <input className="input" type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} autoFocus />
         </div>
-        <button className="btn btn--primary btn--lg btn--block" style={{ marginTop: 14 }}><Lock width={16} height={16} /> Log in</button>
-        <p className="small muted" style={{ marginTop: 14, textAlign: 'center' }}>Demo PIN: <b>1234</b> — change it in Settings.</p>
+        <button className="btn btn--primary btn--lg btn--block" style={{ marginTop: 14 }} disabled={loading}>
+          <Lock width={16} height={16} /> {loading ? 'Verifying…' : 'Log in'}
+        </button>
         <Link to="/" className="btn btn--link" style={{ display: 'block', textAlign: 'center', marginTop: 12 }}>← Back to store</Link>
       </form>
     </div>
   )
 }
 
-function AdminNav() {
+function AdminNav({ onSignOut }) {
+  const nav = useNavigate()
   const s = db.stats()
   const links = [
     ['', 'Dashboard', Grid],
@@ -178,6 +188,28 @@ function AdminNav() {
       ))}
       <div className="admin__nav-foot">
         <a href="/" target="_blank" rel="noreferrer"><ArrowRight /> View store</a>
+        <button
+          type="button"
+          onClick={() => { db.signOutAdmin(); onSignOut?.(); nav('/admin') }}
+          style={{
+            marginTop: 6,
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '10px 12px',
+            borderRadius: 8,
+            border: '1px solid rgba(255,255,255,0.12)',
+            background: 'rgba(239,68,68,0.12)',
+            color: '#fca5a5',
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+            textAlign: 'left',
+          }}
+        >
+          <LogOut width={16} height={16} /> Log out
+        </button>
       </div>
     </aside>
   )

@@ -407,13 +407,32 @@ export function saveCoupons(mapOrArr, { sync = true } = {}) {
 
 // ── Admin session ─────────────────────────────────────────
 export const isAdmin = () => loadLS(KEYS.admin, false) === true
-export const signInAdmin = (pin) => {
-  if (String(pin) !== String(getSettings().adminPin)) return false
-  saveLS(KEYS.admin, true)
-  saveLS('rs.admin_pin', String(pin).trim())
-  api.adminLogin(pin).catch(() => {})
-  notify()
-  return true
+export const signInAdmin = async (pin) => {
+  const cleanPin = String(pin || '').trim()
+  if (!cleanPin) return { success: false, message: 'Please enter your Admin PIN.' }
+  try {
+    const res = await api.adminLogin(cleanPin)
+    if (res?.success) {
+      saveLS(KEYS.admin, true)
+      saveLS('rs.admin_pin', cleanPin)
+      notify()
+      return { success: true }
+    }
+    return { success: false, message: res?.message || 'Invalid Admin PIN.' }
+  } catch (err) {
+    // If backend rejected PIN (401 / 429), do not fallback to local default
+    if (err?.message && !/failed to fetch|network|unreachable|load failed/i.test(err.message)) {
+      return { success: false, message: err.message }
+    }
+    // Offline fallback only when server is unreachable
+    if (cleanPin === String(getSettings().adminPin)) {
+      saveLS(KEYS.admin, true)
+      saveLS('rs.admin_pin', cleanPin)
+      notify()
+      return { success: true }
+    }
+    return { success: false, message: 'Invalid Admin PIN.' }
+  }
 }
 export const signOutAdmin = () => {
   saveLS(KEYS.admin, false)
