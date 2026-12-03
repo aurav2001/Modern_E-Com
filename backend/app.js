@@ -92523,7 +92523,7 @@ var import_multer = __toESM(require_multer());
 var import_path4 = __toESM(require("path"));
 var import_fs2 = __toESM(require("fs"));
 var _dirname4 = typeof __dirname !== "undefined" ? __dirname : process.cwd();
-var UPLOAD_DIR = process.env.VERCEL ? import_path4.default.join("/tmp", "uploads") : import_path4.default.resolve(_dirname4, "../uploads");
+var UPLOAD_DIR = process.env.VERCEL ? import_path4.default.join("/tmp", "uploads") : import_path4.default.resolve(_dirname4, "uploads");
 try {
   if (!import_fs2.default.existsSync(UPLOAD_DIR)) {
     import_fs2.default.mkdirSync(UPLOAD_DIR, { recursive: true });

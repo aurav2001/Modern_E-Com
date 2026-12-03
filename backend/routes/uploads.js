@@ -5,7 +5,10 @@ import fs from 'fs'
 import { requireAdmin } from '../middleware/auth.js'
 
 const _dirname = typeof __dirname !== 'undefined' ? __dirname : process.cwd()
-const UPLOAD_DIR = process.env.VERCEL ? path.join('/tmp', 'uploads') : path.resolve(_dirname, '../uploads')
+// Note: when bundled into backend/app.js via esbuild, _dirname is already the backend root (same as index.js)
+const UPLOAD_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'uploads')
+  : path.resolve(_dirname, 'uploads')
 try {
   if (!fs.existsSync(UPLOAD_DIR)) {
     fs.mkdirSync(UPLOAD_DIR, { recursive: true })

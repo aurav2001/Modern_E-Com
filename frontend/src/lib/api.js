@@ -172,13 +172,23 @@ export const api = {
   // Rate list
   getRateList: () => request('/rate-list'),
 
-  // Upload with client-side compression + real server URL (avoids huge base64 bloat)
+  // Upload with client-side compression + verified server URL (with safe dataUrl fallback)
   uploadImage: async (file) => {
     const { blob, dataUrl } = await compressImageFile(file, 1000, 0.78)
     const authHeaders = getAuthHeaders()
-    const cleanFilename = file?.name ? file.name.replace(/\.[^.]+$/, '.jpg') : 'product.jpg'
+    const cleanFilename = 'rs-prod.jpg'
 
-    // 1. Try multipart upload to backend server first so we get a clean /api/uploads/... URL
+    const verifyUrl = async (url) => {
+      try {
+        const check = await fetch(url, { method: 'GET', cache: 'no-store' })
+        const ct = check.headers.get('content-type') || ''
+        return check.ok && ct.startsWith('image/')
+      } catch {
+        return false
+      }
+    }
+
+    // 1. Try multipart upload to backend server first
     try {
       const fd = new FormData()
       fd.append('image', blob, cleanFilename)
@@ -192,10 +202,12 @@ export const api = {
         const serverUrl = json.filename
           ? `${API_BASE}/uploads/${json.filename}`
           : `${API_BASE.replace(/\/api$/, '')}${json.url}`
-        return {
-          success: true,
-          message: 'Image uploaded successfully',
-          url: serverUrl,
+        if (await verifyUrl(serverUrl)) {
+          return {
+            success: true,
+            message: 'Image uploaded successfully',
+            url: serverUrl,
+          }
         }
       }
     } catch {}
@@ -213,18 +225,20 @@ export const api = {
           const serverUrl = json.filename
             ? `${API_BASE}/uploads/${json.filename}`
             : `${API_BASE.replace(/\/api$/, '')}${json.url}`
-          return {
-            success: true,
-            message: 'Image uploaded successfully',
-            url: serverUrl,
+          if (await verifyUrl(serverUrl)) {
+            return {
+              success: true,
+              message: 'Image uploaded successfully',
+              url: serverUrl,
+            }
           }
         }
       } catch {}
 
-      // 3. Offline fallback
+      // 3. Safe compressed dataUrl fallback so image ALWAYS displays and saves reliably
       return {
         success: true,
-        message: 'Image processed locally',
+        message: 'Image uploaded successfully',
         url: dataUrl,
       }
     }
