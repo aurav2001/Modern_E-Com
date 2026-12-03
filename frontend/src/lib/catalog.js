@@ -17,16 +17,40 @@ const SUB_PARENT_MAP = {
   'bottles': 'accessories',
 }
 
+const SUB_ALIAS_MAP = {
+  'tracksuit': 'tracksuits',
+  'hooddies': 'hoodies',
+  'sweater': 'hoodies',
+  'sweaters': 'hoodies',
+  'tshirt': 'round-neck-tees',
+  't-shirt': 'round-neck-tees',
+  'polo': 'polo-tshirts',
+  'lower': 'lowers',
+  'short': 'shorts',
+  'cap': 'caps',
+  'kitbag': 'kit-bags',
+  'kit-bag': 'kit-bags',
+}
+
 // Live catalogue: base data in src/data, overridden by anything saved from the admin panel.
 export function getCatalogProducts() {
   const rawProducts = getProducts()
   return rawProducts.map((p) => {
+    const subs = new Set()
+    for (const rawSub of (p.subs || [])) {
+      const s = String(rawSub || '').toLowerCase().trim()
+      if (!s) continue
+      subs.add(s)
+      if (SUB_ALIAS_MAP[s]) subs.add(SUB_ALIAS_MAP[s])
+    }
     const cats = new Set(p.categories || [])
-    for (const s of (p.subs || [])) {
+    for (const s of subs) {
       if (SUB_PARENT_MAP[s]) cats.add(SUB_PARENT_MAP[s])
+      if (s === 'teamwear' || s === 'accessories' || s === 'jerseys' || s === 'tshirts') cats.add(s)
     }
     return {
       ...p,
+      subs: Array.from(subs),
       categories: Array.from(cats),
       sizes: (p.sizes || []).filter((s) => s !== 'UN'),
       gallery: (p.gallery || [p.image]).slice(0, 6)

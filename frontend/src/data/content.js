@@ -35,17 +35,17 @@ export const HERO = {
 export const MARQUEE = ['Sublimation Jerseys', 'Cricket Whites', 'Tracksuits', 'Shorts', 'Hoodies', 'RS Construction Polos', 'Kit Bags', 'BCA Caps', 'Custom Teamwear']
 
 export const MANUFACTURE = [
-  { name: 'Jerseys', sub: 'Cricket · Football · Multi-Sport', to: '/c/jerseys', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796282610337.jpg' },
-  { name: 'Polos & Tees', sub: 'RS Construction & Dry-Fit', to: '/c/tshirts', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796282464428.jpg' },
+  { name: 'Jerseys', sub: 'Cricket · Football · Multi-Sport', to: '/c/jerseys', img: '/products/rs/rs-prod-35.jpg' },
+  { name: 'Polos & Tees', sub: 'RS Construction & Dry-Fit', to: '/c/tshirts', img: '/products/rs/rs-prod-37.jpg' },
   { name: 'Tracksuits', sub: 'Pro Jacket + Pant Sets', to: '/c/teamwear/tracksuits', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796289620824.jpg' },
   { name: 'Hoodies & Sweaters', sub: 'Winter Training Warmers', to: '/c/teamwear/hoodies', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796292601575.jpg' },
   { name: 'Kit Bags & Caps', sub: 'Player Duffles & Official Caps', to: '/c/accessories', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796291728589.jpg' },
 ]
 
 export const CATEGORY_TILES = [
-  { slug: 'jerseys', name: 'Jerseys & Full Kits', sub: 'Full sublimation · from ₹300', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796282610337.jpg', size: 'xl' },
-  { slug: 'tshirts', name: 'Polos & T-Shirts', sub: 'RS Construction 17 designs · from ₹270', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796282464428.jpg', size: 'wide' },
-  { slug: 'teamwear', name: 'Teamwear & Lowers', sub: 'Tracksuits · lowers · shorts', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796289186443.jpg' },
+  { slug: 'jerseys', name: 'Jerseys & Full Kits', sub: 'Full sublimation · from ₹300', img: '/products/rs/rs-prod-15.jpg', size: 'xl' },
+  { slug: 'tshirts', name: 'Polos & T-Shirts', sub: 'RS Construction 17 designs · from ₹270', img: '/products/rs/rs-prod-37.jpg', size: 'wide' },
+  { slug: 'teamwear', name: 'Teamwear & Lowers', sub: 'Tracksuits · lowers · shorts', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796289620824.jpg' },
   { slug: 'accessories', name: 'Kit Bags & Caps', sub: 'Heavy bags · BCA caps · socks', img: 'https://api.rishikarsports.com/api/uploads/rs-prod-1796291728589.jpg' },
 ]
 
