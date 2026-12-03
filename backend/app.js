@@ -78295,7 +78295,15 @@ var db = {
     if (!memoryStore.products || memoryStore.products.length === 0) {
       memoryStore.products = readJsonFile(getFilePath("products"), initialProducts);
     }
-    return memoryStore.products;
+    const cleanText = (v) => typeof v === "string" ? v.replace(/[뿯뼽]+₽?|₽|â‚¹/g, "\u20B9") : v;
+    return memoryStore.products.map((p) => ({
+      ...p,
+      name: cleanText(p.name),
+      description: cleanText(p.description),
+      fabric: cleanText(p.fabric),
+      features: Array.isArray(p.features) ? p.features.map(cleanText) : p.features,
+      fabricOptions: Array.isArray(p.fabricOptions) ? p.fabricOptions.map((fo) => ({ ...fo, name: cleanText(fo.name) })) : p.fabricOptions
+    }));
   },
   saveProducts(data) {
     memoryStore.products = data;

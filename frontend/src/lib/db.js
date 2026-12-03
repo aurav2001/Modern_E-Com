@@ -186,6 +186,11 @@ export function cleanProductImg(rawImg, fallback = '/products/jersey.png') {
   return img || fallback
 }
 
+export function cleanCurrencyText(val) {
+  if (typeof val !== 'string') return val
+  return val.replace(/[뿯뼽]+₽?|₽|â‚¹/g, '₹')
+}
+
 export const getProducts = () => {
   const cached = loadLS(KEYS.products, null)
   const list = (cached && Array.isArray(cached) && cached.length > 0) ? cached : baseProducts
@@ -206,7 +211,19 @@ export const getProducts = () => {
           ...(Array.isArray(c.images) ? { images: c.images.map((ci) => cleanProductImg(ci, img)) } : {}),
         }))
       : p.colors
-    return { ...p, image: img, gallery: gallery.length ? gallery : [img], ...(colors ? { colors } : {}) }
+    return {
+      ...p,
+      name: cleanCurrencyText(p.name),
+      description: cleanCurrencyText(p.description),
+      fabric: cleanCurrencyText(p.fabric),
+      features: Array.isArray(p.features) ? p.features.map(cleanCurrencyText) : p.features,
+      fabricOptions: Array.isArray(p.fabricOptions)
+        ? p.fabricOptions.map((fo) => ({ ...fo, name: cleanCurrencyText(fo.name) }))
+        : p.fabricOptions,
+      image: img,
+      gallery: gallery.length ? gallery : [img],
+      ...(colors ? { colors } : {}),
+    }
   })
 }
 export function saveProducts(list) {
