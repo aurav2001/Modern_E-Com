@@ -2,7 +2,7 @@
 // Base data ships in src/data; anything the admin edits is stored as an override.
 import baseProducts from '../data/products.json'
 import baseMenu from '../data/menu.json'
-import { BRAND, COUPONS as BASE_COUPONS, FREE_SHIP_ABOVE, SHIPPING_FEE, COD_FEE } from '../data/content'
+import { BRAND, COUPONS as BASE_COUPONS, CATEGORY_TILES, MANUFACTURE, FREE_SHIP_ABOVE, SHIPPING_FEE, COD_FEE } from '../data/content'
 import { loadLS, saveLS, normalizeOrder } from './utils'
 import { api } from './api'
 
@@ -444,6 +444,13 @@ export function deleteEnquiry(id) {
 
 // ── Settings ──────────────────────────────────────────────
 export const getSettings = () => ({ ...DEFAULT_SETTINGS, ...loadLS(KEYS.settings, {}) })
+export const getHomeShowcase = () => {
+  const s = getSettings()
+  return {
+    categoryTiles: Array.isArray(s.homeCategoryTiles) && s.homeCategoryTiles.length ? s.homeCategoryTiles : CATEGORY_TILES,
+    manufacture: Array.isArray(s.homeManufacture) && s.homeManufacture.length ? s.homeManufacture : MANUFACTURE,
+  }
+}
 export const getCustomizerFabrics = () => getSettings().customizerFabrics || DEFAULT_FABRIC_OPTIONS
 export const getCustomizerPackages = () => getSettings().customizerPackages || DEFAULT_KIT_PACKAGES
 export function saveSettings(patch, { sync = true } = {}) {

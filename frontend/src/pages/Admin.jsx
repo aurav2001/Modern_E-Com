@@ -2583,6 +2583,9 @@ function Settings({ onSignOut }) {
   const [nc, setNc] = useState({ code: '', type: 'pct', value: 10, min: 999 })
   const [customFabrics, setCustomFabrics] = useState(() => db.getCustomizerFabrics())
   const [customPackages, setCustomPackages] = useState(() => db.getCustomizerPackages())
+  const [homeTiles, setHomeTiles] = useState(() => db.getHomeShowcase().categoryTiles)
+  const [homeManufacture, setHomeManufacture] = useState(() => db.getHomeShowcase().manufacture)
+  const [homeUploading, setHomeUploading] = useState('')
   const [wa, setWa] = useState(() => ({
     enabled: false,
     provider: 'greenapi',
@@ -2611,6 +2614,8 @@ function Settings({ onSignOut }) {
           setS(merged)
           if (merged.customizerFabrics) setCustomFabrics(merged.customizerFabrics)
           if (merged.customizerPackages) setCustomPackages(merged.customizerPackages)
+          if (Array.isArray(merged.homeCategoryTiles) && merged.homeCategoryTiles.length) setHomeTiles(merged.homeCategoryTiles)
+          if (Array.isArray(merged.homeManufacture) && merged.homeManufacture.length) setHomeManufacture(merged.homeManufacture)
           if (merged.whatsapp) {
             setWa((prev) => ({ ...prev, ...merged.whatsapp }))
             if (merged.whatsapp.adminPhone) setWaTestPhone(merged.whatsapp.adminPhone)
@@ -2637,6 +2642,33 @@ function Settings({ onSignOut }) {
     e.preventDefault()
     db.saveSettings({ customizerFabrics, customizerPackages })
     toast('✅ Customizer fabric rates and kit package prices saved!')
+  }
+
+  const saveHomeShowcase = (e) => {
+    e.preventDefault()
+    db.saveSettings({ homeCategoryTiles: homeTiles, homeManufacture })
+    toast('✅ Home page showcase images saved & live!')
+  }
+
+  const handleHomeImgUpload = async (section, idx, file) => {
+    if (!file) return
+    const key = `${section}-${idx}`
+    setHomeUploading(key)
+    try {
+      const res = await api.uploadImage(file)
+      if (res?.url) {
+        if (section === 'tiles') {
+          setHomeTiles((prev) => prev.map((it, i) => (i === idx ? { ...it, img: res.url } : it)))
+        } else {
+          setHomeManufacture((prev) => prev.map((it, i) => (i === idx ? { ...it, img: res.url } : it)))
+        }
+        toast('Photo uploaded! Click "Save Home Images" to publish.')
+      }
+    } catch (err) {
+      toast('Upload failed: ' + err.message, { tone: 'error' })
+    } finally {
+      setHomeUploading('')
+    }
   }
 
   const saveWhatsApp = (e) => {
@@ -2992,6 +3024,101 @@ function Settings({ onSignOut }) {
               {waTesting ? 'Sending…' : '📲 Send Test WhatsApp'}
             </button>
           </div>
+        </div>
+      </form>
+
+      {/* ── Home Page Showcase Images Management ── */}
+      <form className="acard" style={{ marginTop: 20 }} onSubmit={saveHomeShowcase}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
+              🖼️ Home Page Category &amp; Manufacture Images
+            </h3>
+            <p className="muted small" style={{ margin: '4px 0 0' }}>
+              Change photos, titles, or subtitles for "Sportswear, made to order" &amp; "We manufacture" sections on the Home page.
+            </p>
+          </div>
+          <button type="submit" className="btn btn--primary"><Check width={14} height={14} /> Save Home Images</button>
+        </div>
+
+        <h4 style={{ margin: '0 0 10px', fontSize: 14, color: '#0e2140' }}>1. Sportswear, Made to Order (Bento Grid — 4 Cards)</h4>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginBottom: 20 }}>
+          {homeTiles.map((t, idx) => (
+            <div key={t.slug || idx} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: 12, background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <img src={t.img} alt={t.name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', flexShrink: 0 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <input
+                    className="input input--sm"
+                    style={{ fontWeight: 700, marginBottom: 4 }}
+                    value={t.name}
+                    onChange={(e) => setHomeTiles((prev) => prev.map((it, i) => (i === idx ? { ...it, name: e.target.value } : it)))}
+                    placeholder="Title"
+                  />
+                  <input
+                    className="input input--sm"
+                    style={{ fontSize: 11 }}
+                    value={t.sub}
+                    onChange={(e) => setHomeTiles((prev) => prev.map((it, i) => (i === idx ? { ...it, sub: e.target.value } : it)))}
+                    placeholder="Subtitle"
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  className="input input--sm"
+                  style={{ flex: 1, fontSize: 11 }}
+                  value={t.img}
+                  onChange={(e) => setHomeTiles((prev) => prev.map((it, i) => (i === idx ? { ...it, img: e.target.value } : it)))}
+                  placeholder="Image URL"
+                />
+                <label className="btn btn--outline btn--sm" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  <Upload width={12} height={12} /> {homeUploading === `tiles-${idx}` ? 'Uploading…' : 'Upload'}
+                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { handleHomeImgUpload('tiles', idx, e.target.files?.[0]); e.target.value = '' }} />
+                </label>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <h4 style={{ margin: '0 0 10px', fontSize: 14, color: '#0e2140' }}>2. We Manufacture (5 Cards)</h4>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+          {homeManufacture.map((m, idx) => (
+            <div key={idx} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: 12, background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <img src={m.img} alt={m.name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', flexShrink: 0 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <input
+                    className="input input--sm"
+                    style={{ fontWeight: 700, marginBottom: 4 }}
+                    value={m.name}
+                    onChange={(e) => setHomeManufacture((prev) => prev.map((it, i) => (i === idx ? { ...it, name: e.target.value } : it)))}
+                    placeholder="Title"
+                  />
+                  <input
+                    className="input input--sm"
+                    style={{ fontSize: 11 }}
+                    value={m.sub}
+                    onChange={(e) => setHomeManufacture((prev) => prev.map((it, i) => (i === idx ? { ...it, sub: e.target.value } : it)))}
+                    placeholder="Subtitle"
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  className="input input--sm"
+                  style={{ flex: 1, fontSize: 11 }}
+                  value={m.img}
+                  onChange={(e) => setHomeManufacture((prev) => prev.map((it, i) => (i === idx ? { ...it, img: e.target.value } : it)))}
+                  placeholder="Image URL"
+                />
+                <label className="btn btn--outline btn--sm" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  <Upload width={12} height={12} /> {homeUploading === `mfg-${idx}` ? 'Uploading…' : 'Upload'}
+                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { handleHomeImgUpload('mfg', idx, e.target.files?.[0]); e.target.value = '' }} />
+                </label>
+              </div>
+            </div>
+          ))}
         </div>
       </form>
     </>

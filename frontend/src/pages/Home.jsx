@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BRAND, HERO, MARQUEE, MANUFACTURE, PROMO_CARDS, CATEGORY_TILES, USPS, PROCESS, TESTIMONIALS } from '../data/content'
+import { BRAND, HERO, MARQUEE, PROMO_CARDS, USPS, PROCESS, TESTIMONIALS } from '../data/content'
+import * as db from '../lib/db'
 import { newArrivals, bestSellers, onSale, queryProducts, getProduct, PRODUCTS } from '../lib/catalog'
 import { SectionHead, Rail, Stars, Reveal } from '../components/Shared'
 import ProductCard from '../components/ProductCard'
@@ -62,6 +63,9 @@ const TABS = [
 
 export default function Home() {
   const [tab, setTab] = useState('all')
+  const [, bump] = useState(0)
+  useEffect(() => db.subscribe(() => bump((n) => n + 1)), [])
+  const { categoryTiles, manufacture } = db.getHomeShowcase()
   const trending = useMemo(() => (tab === 'all' ? bestSellers(8) : queryProducts({ category: tab, sort: 'popular' }).slice(0, 8)), [tab])
   const sale = useMemo(() => onSale(8), [])
   const arrivals = useMemo(() => {
@@ -85,7 +89,7 @@ export default function Home() {
         <div className="container">
           <SectionHead eyebrow="What we make" title="Sportswear, made to order" text="Everything is cut, printed and stitched in our own unit in Chapra — so quality and delivery stay in our hands." />
           <div className="bento">
-            {CATEGORY_TILES.map((t) => (
+            {categoryTiles.map((t) => (
               <Link to={`/c/${t.slug}`} className={cx('tile', t.size === 'xl' && 'tile--xl', t.size === 'wide' && 'tile--wide')} key={t.slug}>
                 <img src={t.img} alt={t.name} loading="lazy" />
                 <span className="tile__pill">{t.slug === 'jerseys' ? 'Most ordered' : t.slug === 'teamwear' ? 'Season pick' : 'Collection'}</span>
@@ -106,7 +110,7 @@ export default function Home() {
         <div className="container">
           <SectionHead eyebrow="Our range" title="We manufacture" />
           <div className="sports">
-            {MANUFACTURE.map((s, i) => (
+            {manufacture.map((s, i) => (
               <Link to={s.to} className="sport" key={s.name}>
                 <div className="sport__top">
                   <span className="sport__num">0{i + 1}</span>
