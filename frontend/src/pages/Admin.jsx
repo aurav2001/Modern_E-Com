@@ -1343,11 +1343,16 @@ function Products() {
           product={edit}
           onClose={() => setEdit(null)}
           onSave={async (p) => {
-            const updated = db.upsertProduct(p)
+            const isNew = !edit?.id
+            db.upsertProduct(p)
             setEdit(null)
-            toast('Product saved! Auto-syncing to live database...')
+            toast('Product saved! Syncing to live database...')
             try {
-              await api.syncProducts(updated)
+              if (isNew) {
+                await api.createProduct(p)
+              } else {
+                await api.updateProduct(p.slug, p).catch(() => api.createProduct(p))
+              }
               toast('✅ Product saved and live across all devices!')
             } catch (err) {
               console.warn('[Auto-sync failed]', err)
@@ -1617,13 +1622,24 @@ function ProductEditor({ product, onClose, onSave, onDelete }) {
     })
   }
 
+  // Helper: update main photo AND sync any color variants that still pointed to the old main photo
+  const applyMainPhoto = (newUrl) => {
+    setF((prev) => {
+      const oldUrl = prev.image
+      setColors((prevColors) =>
+        prevColors.map((c) => (!c.image || c.image === oldUrl ? { ...c, image: newUrl } : c))
+      )
+      return { ...prev, image: newUrl }
+    })
+  }
+
   // Main Photo Upload
   const handleMainPhotoUpload = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
     const url = await uploadGeneric(file)
     if (url) {
-      setF((prev) => ({ ...prev, image: url }))
+      applyMainPhoto(url)
       toast('Main front photo updated!')
     }
     if (mainFileInputRef.current) mainFileInputRef.current.value = ''
@@ -1972,13 +1988,20 @@ function ProductEditor({ product, onClose, onSave, onDelete }) {
                   <div className="a-media-card">
                     <div className="a-media-card-title">
                       <span>Front Photo (Main)</span>
-                      <span className="badge badge--new" style={{ fontSize: 10, padding: '2px 6px' }}>Default</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <span className="badge badge--new" style={{ fontSize: 10, padding: '2px 6px' }}>Default</span>
+                        {f.image && f.image !== '/products/jersey.png' && (
+                          <button type="button" className="icon-btn" style={{ width: 20, height: 20, color: 'var(--sale)' }} onClick={() => applyMainPhoto('')} title="Clear current photo URL">
+                            <X width={12} height={12} />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <img className="a-media-card-prev" src={f.image} alt="Front View" onError={(e) => { e.target.src = '/products/jersey.png' }} />
+                    <img className="a-media-card-prev" src={f.image || '/products/jersey.png'} alt="Front View" onError={(e) => { e.target.src = '/products/jersey.png' }} />
                     <button type="button" className="btn btn--sm btn--primary" style={{ width: '100%', fontSize: 11 }} onClick={() => mainFileInputRef.current?.click()} disabled={uploading}>
                       <Upload width={12} height={12} /> {uploading ? 'Uploading…' : 'Upload Front Photo'}
                     </button>
-                    <input className="input" style={{ fontSize: 11, height: 28 }} value={f.image} onChange={set('image')} placeholder="Image URL: /products/..." />
+                    <input className="input" style={{ fontSize: 11, height: 28 }} value={f.image} onChange={(e) => applyMainPhoto(e.target.value)} placeholder="Image URL: /products/..." />
                   </div>
 
                   {/* Hover / Back Photo */}
@@ -2012,7 +2035,7 @@ function ProductEditor({ product, onClose, onSave, onDelete }) {
                 <p className="small muted" style={{ margin: '8px 0 6px', fontSize: 12 }}>Or pick from existing catalogue photos:</p>
                 <div className="aimgs">
                   {IMAGES.map((src) => (
-                    <button type="button" key={src} className={cx('aimg', f.image === src && 'active')} onClick={() => setF({ ...f, image: src })}>
+                    <button type="button" key={src} className={cx('aimg', f.image === src && 'active')} onClick={() => applyMainPhoto(src)}>
                       <img src={src} alt="" />
                     </button>
                   ))}

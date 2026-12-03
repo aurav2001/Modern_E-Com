@@ -172,28 +172,59 @@ export const api = {
   // Rate list
   getRateList: () => request('/rate-list'),
 
-  // Upload with automatic client-side compression to ensure instant display & persistence
+  // Upload with client-side compression + real server URL (avoids huge base64 bloat)
   uploadImage: async (file) => {
-    // 1. Fast Canvas compression (< 120KB)
     const { blob, dataUrl } = await compressImageFile(file, 1000, 0.78)
     const authHeaders = getAuthHeaders()
+    const cleanFilename = file?.name ? file.name.replace(/\.[^.]+$/, '.jpg') : 'product.jpg'
 
-    // 2. Also send to server in background if backend storage is active
+    // 1. Try multipart upload to backend server first so we get a clean /api/uploads/... URL
     try {
       const fd = new FormData()
-      fd.append('image', blob, file.name ? file.name.replace(/\.[^.]+$/, '.jpg') : 'product.jpg')
-      fetch(`${API_BASE}/upload`, {
+      fd.append('image', blob, cleanFilename)
+      const res = await fetch(`${API_BASE}/upload`, {
         method: 'POST',
         headers: { ...authHeaders },
         body: fd,
-      }).catch(() => {})
+      })
+      const json = await res.json().catch(() => null)
+      if (res.ok && json?.success && (json.filename || json.url)) {
+        const serverUrl = json.filename
+          ? `${API_BASE}/uploads/${json.filename}`
+          : `${API_BASE.replace(/\/api$/, '')}${json.url}`
+        return {
+          success: true,
+          message: 'Image uploaded successfully',
+          url: serverUrl,
+        }
+      }
     } catch {}
 
-    // 3. Return optimized dataUrl so image displays immediately without 404 on Vercel
+    // 2. Fallback to base64 JSON upload if multipart was blocked
     if (dataUrl) {
+      try {
+        const res = await fetch(`${API_BASE}/upload`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders },
+          body: JSON.stringify({ base64: dataUrl, filename: cleanFilename }),
+        })
+        const json = await res.json().catch(() => null)
+        if (res.ok && json?.success && (json.filename || json.url)) {
+          const serverUrl = json.filename
+            ? `${API_BASE}/uploads/${json.filename}`
+            : `${API_BASE.replace(/\/api$/, '')}${json.url}`
+          return {
+            success: true,
+            message: 'Image uploaded successfully',
+            url: serverUrl,
+          }
+        }
+      } catch {}
+
+      // 3. Offline fallback
       return {
         success: true,
-        message: 'Image uploaded successfully',
+        message: 'Image processed locally',
         url: dataUrl,
       }
     }
